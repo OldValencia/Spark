@@ -352,7 +352,7 @@ public class FxWebViewPane extends StackPane {
     }
 
     void syncBounds() {
-        viewport.syncBounds();
+        viewport.requestSync();
     }
 
     /**

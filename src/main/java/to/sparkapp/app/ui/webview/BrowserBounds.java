@@ -1,6 +1,7 @@
 package to.sparkapp.app.ui.webview;
 
 
+import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -11,8 +12,7 @@ import to.sparkapp.app.utils.SystemUtils;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class BrowserBounds {
-    /** Rounding of the window size into physical pixels. */
-    private static final int SIZE_TOLERANCE = 2;
+    private static final double SCALE_TOLERANCE = 0.02;
 
     static int[] calculate(StackPane host, long parentHandle) {
         if (host.getScene() == null || host.getScene().getWindow() == null) {
@@ -83,25 +83,24 @@ final class BrowserBounds {
     }
 
     /**
-     * Whether the host's native window already has the size JavaFX gave the window. Each show
-     * creates a new native window that briefly keeps the scene's first size, and bounds measured
-     * then would squeeze the page into that small corner.
+     * Whether the scene has caught up with its native window. Each show of Spark creates a new native window,
+     * and for a moment the scene still has its first size, or its new width with its old height. Bounds measured
+     * then would squeeze the page, and a feed such as Threads loses its place when it grows back. Without a
+     * native window, while Spark is hidden, there is nothing to measure against.
      */
-    static boolean hostSizeSettled(Window window, long parentHandle) {
+    static boolean sceneMatchesHost(Scene scene, long parentHandle) {
         int[] client = NativeWindowUtils.getClientSize(parentHandle);
 
-        if (client == null) {
-            return true;
-        }
-
-        var expectedWidth = window.getWidth() * window.getOutputScaleX();
-        var expectedHeight = window.getHeight() * window.getOutputScaleY();
-
-        return reachesSize(client[0], client[1], expectedWidth, expectedHeight);
+        return client != null && sameScale(client[0], client[1], scene.getWidth(), scene.getHeight());
     }
 
-    static boolean reachesSize(int clientWidth, int clientHeight, double expectedWidth, double expectedHeight) {
-        return clientWidth >= expectedWidth - SIZE_TOLERANCE && clientHeight >= expectedHeight - SIZE_TOLERANCE;
+    /** A scene that fills its window has the same scale across and down; rounding into pixels may differ a little. */
+    static boolean sameScale(int clientWidth, int clientHeight, double sceneWidth, double sceneHeight) {
+        if (clientWidth <= 0 || clientHeight <= 0 || sceneWidth <= 0 || sceneHeight <= 0) {
+            return false;
+        }
+
+        return Math.abs(clientWidth / sceneWidth - clientHeight / sceneHeight) < SCALE_TOLERANCE;
     }
 
     static long resolveParentHandle(Window window) {

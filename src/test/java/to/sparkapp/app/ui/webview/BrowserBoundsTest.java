@@ -7,22 +7,27 @@ import org.junit.jupiter.api.Test;
 
 class BrowserBoundsTest {
     @Test
-    void hostStillAtTheScenesFirstSizeHasNotSettled() {
-        assertFalse(BrowserBounds.reachesSize(860, 700, 1946, 1154));
+    void sceneStillAtItsFirstSizeLagsBehindANewWindow() {
+        assertFalse(BrowserBounds.sameScale(1946, 1154, 860, 700));
     }
 
     @Test
-    void hostShorterThanExpectedHasNotSettled() {
-        assertFalse(BrowserBounds.reachesSize(1946, 700, 1946, 1154));
+    void sceneWithItsNewWidthButOldHeightLagsBehind() {
+        assertFalse(BrowserBounds.sameScale(1946, 1154, 1946, 700));
     }
 
     @Test
-    void hostAtItsSizeHasSettled() {
-        assertTrue(BrowserBounds.reachesSize(1946, 1154, 1946, 1154));
+    void sceneThatFillsItsWindowMatches() {
+        assertTrue(BrowserBounds.sameScale(1946, 1154, 1946, 1154));
     }
 
     @Test
-    void roundingIntoPhysicalPixelsStillCountsAsSettled() {
-        assertTrue(BrowserBounds.reachesSize(1945, 1153, 1946.4, 1154.6));
+    void sceneOnAScaledDisplayMatchesDespiteRounding() {
+        assertTrue(BrowserBounds.sameScale(3069, 1820, 1946, 1154));
+    }
+
+    @Test
+    void minimizedWindowDoesNotMatch() {
+        assertFalse(BrowserBounds.sameScale(0, 0, 1946, 1154));
     }
 }

@@ -1,6 +1,5 @@
 package to.sparkapp.app.ui.webview;
 
-import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -16,12 +15,6 @@ import to.sparkapp.app.utils.NativeWindowUtils;
 import to.sparkapp.app.utils.SystemUtils;
 
 final class BrowserViewport {
-    /**
-     * How long after a show bounds wait for the host's native window to reach its size. Waiting is
-     * bounded, so a window that never matches its expected size still gets its bounds.
-     */
-    private static final long HOST_SETTLE_NANOS = TimeUnit.SECONDS.toNanos(1);
-
     private final StackPane host;
     private final Supplier<WebviewManager> browser;
     private final BooleanSupplier started;
@@ -33,7 +26,7 @@ final class BrowserViewport {
     private int lastHostClientWidth = -1;
     private int lastHostClientHeight = -1;
     private int lastHostDpi = -1;
-    private long settlingUntil;
+    private boolean syncQueued;
 
     BrowserViewport(StackPane host, Supplier<WebviewManager> browser, BooleanSupplier started) {
         this.host = host;
@@ -49,13 +42,13 @@ final class BrowserViewport {
         return BrowserBounds.calculate(host, parentHandle);
     }
 
-    /** Returns whether the page got the host's bounds; a page squeezed while the host settles keeps its old ones. */
+    /** Returns whether the page got the host's bounds; a scene that lags behind its window leaves the page as it is. */
     boolean syncBounds() {
         if (!started.getAsBoolean() || host.getScene() == null || host.getScene().getWindow() == null) {
             return false;
         }
 
-        if (settling() && !BrowserBounds.hostSizeSettled(host.getScene().getWindow(), parentHandle)) {
+        if (SystemUtils.isWindows() && !BrowserBounds.sceneMatchesHost(host.getScene(), parentHandle)) {
             return false;
         }
 
@@ -70,8 +63,20 @@ final class BrowserViewport {
         return true;
     }
 
-    private boolean settling() {
-        return System.nanoTime() - settlingUntil < 0;
+    /**
+     * Syncs once the current layout pass is over. A pass sets the width and the height one after the other,
+     * and the page must not get the new width with the old height.
+     */
+    void requestSync() {
+        if (syncQueued) {
+            return;
+        }
+
+        syncQueued = true;
+        Platform.runLater(() -> {
+            syncQueued = false;
+            syncBounds();
+        });
     }
 
     void start() {
@@ -80,9 +85,7 @@ final class BrowserViewport {
         }
     }
 
-    /** Syncs the bounds over the next moments, while a shown or rescaled host window settles. */
     void resync() {
-        settlingUntil = System.nanoTime() + HOST_SETTLE_NANOS;
         syncBounds();
         Platform.runLater(this::syncBounds);
 
