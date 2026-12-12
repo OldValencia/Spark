@@ -77,6 +77,17 @@ final class SiteSettingsStore {
         changed.run();
     }
 
+    /** Whether the site's page stays awake for a while after it is hidden; see {@link SiteSettings}. */
+    boolean isAwakeInBackground(String siteId) {
+        return !Boolean.TRUE.equals(find(siteId).sleepsAtOnce());
+    }
+
+    /** Staying awake is the default, so it is not stored. */
+    void setAwakeInBackground(String siteId, boolean awake) {
+        put(siteId, find(siteId).withSleepsAtOnce(awake ? null : true));
+        changed.run();
+    }
+
     void prune(List<AiConfig> sites) {
         if (config.siteSettings == null) {
             return;

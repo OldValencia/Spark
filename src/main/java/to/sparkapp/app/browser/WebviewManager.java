@@ -515,12 +515,12 @@ public class WebviewManager {
     public void hibernate() {
         presentation.hibernate();
         refreshResourcePolicy();
-        scheduleLowMemory();
+        scheduleSleep();
     }
 
-    /** Checks again once the page has been hidden long enough to give memory back. */
-    private void scheduleLowMemory() {
-        var delay = BrowserPresentation.LOW_MEMORY_DELAY.plusSeconds(1).toMillis();
+    /** Checks again once the page has been hidden long enough to sleep and give memory back. */
+    private void scheduleSleep() {
+        var delay = BrowserPresentation.SLEEP_DELAY.plusSeconds(1).toMillis();
         CompletableFuture.delayedExecutor(delay, TimeUnit.MILLISECONDS).execute(() -> {
             if (!disposed.get()) {
                 refreshResourcePolicy();
@@ -631,6 +631,12 @@ public class WebviewManager {
         if (ready.get()) {
             dispatch(this::applyMuted);
         }
+    }
+
+    /** Whether the page stays awake for a while once hidden; a hidden page applies the change at once. */
+    public void setAwakeInBackground(boolean awake) {
+        presentation.setAwakeInBackground(awake);
+        refreshResourcePolicy();
     }
 
     /** Shows the site's mobile or desktop version; a page already open is loaded again in that version. */

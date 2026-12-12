@@ -444,6 +444,15 @@ public class FxWebViewPane extends StackPane {
         }
     }
 
+    /** Lets a site's page stay awake for a while once hidden, or makes it sleep as soon as it is hidden. */
+    public void setAwakeInBackground(String siteId, boolean awake) {
+        var browser = sessions.find(siteId);
+
+        if (browser != null) {
+            browser.setAwakeInBackground(awake);
+        }
+    }
+
     /** Reapplies the stored zoom of every open site, for example after zoom was switched off. */
     public void refreshZoom() {
         sessions.forEach(WebviewManager::refreshZoom);

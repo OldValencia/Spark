@@ -14,17 +14,21 @@ import to.sparkapp.app.utils.SystemUtils;
  */
 final class BrowserPresentation {
     /**
-     * Low memory makes the page redraw when Spark opens again, so a quick hide and show keeps the
-     * page ready; only a page hidden for a while gives memory back.
+     * How long a hidden page stays awake. Some sites, such as Threads, jump back to the top of their
+     * feed when they see the page hidden and shown again, so a page hidden for a short while still
+     * reports itself visible, unless the site is set to sleep at once. After that it sleeps and, if
+     * allowed, gives memory back.
      */
-    static final Duration LOW_MEMORY_DELAY = Duration.ofMinutes(3);
+    static final Duration SLEEP_DELAY = Duration.ofMinutes(15);
 
     private final Object lock = new Object();
     private final AppPreferences preferences;
-    private final Duration lowMemoryDelay;
+    private final Duration sleepDelay;
     @Getter
     @Setter
     private volatile long nativeHandle;
+    @Setter
+    private volatile boolean awakeInBackground = true;
     @Getter
     private volatile boolean hibernated;
     private volatile long generation;
@@ -37,12 +41,12 @@ final class BrowserPresentation {
     private long hiddenSince;
 
     BrowserPresentation(AppPreferences preferences) {
-        this(preferences, LOW_MEMORY_DELAY);
+        this(preferences, SLEEP_DELAY);
     }
 
-    BrowserPresentation(AppPreferences preferences, Duration lowMemoryDelay) {
+    BrowserPresentation(AppPreferences preferences, Duration sleepDelay) {
         this.preferences = preferences;
-        this.lowMemoryDelay = lowMemoryDelay;
+        this.sleepDelay = sleepDelay;
     }
 
     void initialize(long parentHandle, int x, int y, int width, int height) {
@@ -125,10 +129,33 @@ final class BrowserPresentation {
         }
     }
 
-    /** Called under the lock. */
+    /** Whether the page should report itself visible to the site. */
+    boolean isAwake() {
+        synchronized (lock) {
+            return awake();
+        }
+    }
+
+    /** Called under the lock. A hidden page stays awake for a while; see {@link #SLEEP_DELAY}. */
+    private boolean awake() {
+        if (hibernated) {
+            return awakeInBackground && !hiddenLongEnough();
+        }
+
+        return displayRequested;
+    }
+
+    /**
+     * Called under the lock. Low memory makes the page redraw when Spark opens again, so a page
+     * hidden only for a moment keeps its memory, even when it sleeps at once.
+     */
     private boolean lowMemoryDue() {
-        return hibernated && preferences.isBackgroundMemoryReductionEnabled() &&
-                System.nanoTime() - hiddenSince >= lowMemoryDelay.toNanos();
+        return hibernated && hiddenLongEnough() && preferences.isBackgroundMemoryReductionEnabled();
+    }
+
+    /** Called under the lock. */
+    private boolean hiddenLongEnough() {
+        return System.nanoTime() - hiddenSince >= sleepDelay.toNanos();
     }
 
     void wakeup(long parentHandle, boolean readyToShow) {
@@ -158,13 +185,15 @@ final class BrowserPresentation {
     void apply(Webview browser, BooleanSupplier disposed) {
         long requestedGeneration;
         boolean show;
+        boolean awake;
         boolean lowMemory;
         synchronized (lock) {
             requestedGeneration = generation;
             show = displayRequested && !hibernated;
+            awake = awake();
             lowMemory = lowMemoryDue();
         }
-        browser.windows().setPresentation(show, lowMemory);
+        browser.windows().setPresentation(awake, lowMemory);
         synchronized (lock) {
             if (requestedGeneration == generation && !disposed.getAsBoolean() && nativeHandle != 0) {
                 NativeWindowUtils.setVisible(nativeHandle, show);

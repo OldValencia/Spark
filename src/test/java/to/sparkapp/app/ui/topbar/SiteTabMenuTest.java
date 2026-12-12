@@ -90,6 +90,15 @@ class SiteTabMenuTest {
                 assertTrue(fixture.menu.isShowing(), "Switching a setting keeps the menu open");
 
                 fixture.settingRow("Mute site").fire();
+                fixture.settingRow("Stay awake in background").fire();
+
+                assertFalse(fixture.preferences.isSiteAwakeInBackground("three"));
+                assertTrue(fixture.preferences.isSiteAwakeInBackground("one"));
+
+                fixture.settingRow("Stay awake in background").fire();
+
+                assertTrue(fixture.preferences.isSiteAwakeInBackground("three"));
+
                 fixture.row("Move left").fire();
 
                 assertFalse(fixture.preferences.isSiteMuted("three", MuteRule.ALWAYS));

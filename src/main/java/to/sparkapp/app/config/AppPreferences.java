@@ -317,6 +317,15 @@ public class AppPreferences {
         siteSettings.setMobile(siteId, mobile);
     }
 
+    /** Whether the site's page stays awake for a while after Spark hides it or another site is opened. */
+    public synchronized boolean isSiteAwakeInBackground(String siteId) {
+        return siteSettings.isAwakeInBackground(siteId);
+    }
+
+    public synchronized void setSiteAwakeInBackground(String siteId, boolean awake) {
+        siteSettings.setAwakeInBackground(siteId, awake);
+    }
+
     public record WindowPlacement(boolean docked, double x, double y, double width, double height, double manualWidth,
                                   double manualHeight, double monitorX, double monitorY) {
     }

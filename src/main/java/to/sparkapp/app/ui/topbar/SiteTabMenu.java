@@ -28,6 +28,7 @@ final class SiteTabMenu extends ShellPopover {
     private final BooleanProperty muted = new SimpleBooleanProperty();
     private final BooleanProperty mutedWhileHidden = new SimpleBooleanProperty();
     private final BooleanProperty mobile = new SimpleBooleanProperty();
+    private final BooleanProperty awakeInBackground = new SimpleBooleanProperty();
     private final SiteZoomRow zoom = new SiteZoomRow();
     private final List<Button> pageActions;
     private final Button moveLeft;
@@ -59,6 +60,7 @@ final class SiteTabMenu extends ShellPopover {
         setting("speaker-x-mark", "Mute site", muted, () -> toggleMute(MuteRule.ALWAYS, muted));
         setting("eye-slash", "Mute while Spark is hidden", mutedWhileHidden,
                 () -> toggleMute(MuteRule.WHILE_HIDDEN, mutedWhileHidden));
+        setting("clock", "Stay awake in background", awakeInBackground, this::toggleAwakeInBackground);
         separator();
 
         moveLeft = action("arrow-left", "Move left", () -> dock.move(site().id(), -1));
@@ -95,6 +97,7 @@ final class SiteTabMenu extends ShellPopover {
         mobile.set(preferences.isSiteMobile(site().id()));
         muted.set(preferences.isSiteMuted(site().id(), MuteRule.ALWAYS));
         mutedWhileHidden.set(preferences.isSiteMuted(site().id(), MuteRule.WHILE_HIDDEN));
+        awakeInBackground.set(preferences.isSiteAwakeInBackground(site().id()));
 
         var index = dock.indexOf(site().id());
         moveLeft.setDisable(index <= 0);
@@ -106,6 +109,13 @@ final class SiteTabMenu extends ShellPopover {
         mobile.set(!mobile.get());
         preferences.setSiteMobile(site().id(), mobile.get());
         browser.setMobile(site().id(), mobile.get());
+    }
+
+    /** A hidden site keeps its place for a while, or sleeps at once to save power on heavy pages. */
+    private void toggleAwakeInBackground() {
+        awakeInBackground.set(!awakeInBackground.get());
+        preferences.setSiteAwakeInBackground(site().id(), awakeInBackground.get());
+        browser.setAwakeInBackground(site().id(), awakeInBackground.get());
     }
 
     private void toggleMute(MuteRule rule, BooleanProperty state) {
