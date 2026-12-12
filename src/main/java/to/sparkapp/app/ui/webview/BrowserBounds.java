@@ -11,6 +11,9 @@ import to.sparkapp.app.utils.SystemUtils;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class BrowserBounds {
+    /** Rounding of the window size into physical pixels. */
+    private static final int SIZE_TOLERANCE = 2;
+
     static int[] calculate(StackPane host, long parentHandle) {
         if (host.getScene() == null || host.getScene().getWindow() == null) {
             return new int[]{0, 0, (int) Math.round(host.getWidth()), (int) Math.round(host.getHeight())};
@@ -77,6 +80,28 @@ final class BrowserBounds {
 
     private static boolean isSaneScale(double scale) {
         return scale >= 0.5 && scale <= 8.0;
+    }
+
+    /**
+     * Whether the host's native window already has the size JavaFX gave the window. Each show
+     * creates a new native window that briefly keeps the scene's first size, and bounds measured
+     * then would squeeze the page into that small corner.
+     */
+    static boolean hostSizeSettled(Window window, long parentHandle) {
+        int[] client = NativeWindowUtils.getClientSize(parentHandle);
+
+        if (client == null) {
+            return true;
+        }
+
+        var expectedWidth = window.getWidth() * window.getOutputScaleX();
+        var expectedHeight = window.getHeight() * window.getOutputScaleY();
+
+        return reachesSize(client[0], client[1], expectedWidth, expectedHeight);
+    }
+
+    static boolean reachesSize(int clientWidth, int clientHeight, double expectedWidth, double expectedHeight) {
+        return clientWidth >= expectedWidth - SIZE_TOLERANCE && clientHeight >= expectedHeight - SIZE_TOLERANCE;
     }
 
     static long resolveParentHandle(Window window) {
