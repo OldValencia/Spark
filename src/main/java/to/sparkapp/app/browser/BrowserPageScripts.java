@@ -7,11 +7,12 @@ import lombok.NoArgsConstructor;
 final class BrowserPageScripts {
     static final String INIT_SCRIPT = """
             (function() {
+                // Passive: a blocking wheel listener makes every scroll wait for the page's busy
+                // main thread. WebView2's own Ctrl + wheel zoom is off, so nothing needs preventing.
                 document.addEventListener('wheel', function(e) {
                     if (!e.ctrlKey) return;
-                    e.preventDefault();
                     window.sparkCall('zoom', e.deltaY > 0 ? 'down' : 'up');
-                }, {passive: false});
+                }, {passive: true});
 
                 document.addEventListener('keydown', function(e) {
                     if (!e.ctrlKey) return;
