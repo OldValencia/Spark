@@ -13,6 +13,9 @@ repositories {
 }
 
 processResources {
+    // Gradle does not see values used by expand, so without this a new version keeps the old app.properties.
+    inputs.property('version', project.version)
+
     filesMatching('app.properties') {
         expand(project.properties)
     }
@@ -215,6 +218,9 @@ tasks.register('readmeCapture', JavaExec) {
 def jpackageTool = "${System.getProperty('java.home')}/bin/jpackage${isWindows ? '.exe' : ''}"
 def runtimeModules = 'java.desktop,jdk.unsupported,java.logging,java.naming,java.management,java.net.http,jdk.crypto.ec'
 def appImageRoot = layout.buildDirectory.dir('app-image')
+// JDK 25.0.2 writes the build folder's path into the AOT cache: without that folder, classes have no location,
+// JNativeHook cannot load and Spark fails to start on every other computer. 25.0.4 no longer does this.
+def oldestPackagingJdk = Runtime.Version.parse('25.0.4')
 def installerVersion = isMac && version.toString().startsWith('0.') ? '1' + version.toString().substring(1) : version
 def installerIcon = isWindows ? 'src/main/resources/app-icons/icon.ico' :
         isMac ? 'src/main/resources/app-icons/icon.icns' : 'src/main/resources/app-icons/icon.png'
@@ -244,6 +250,11 @@ tasks.register('createAppImage', Exec) {
             '--jlink-options', '--strip-debug --no-man-pages --no-header-files', *applicationOptions()
 
     doFirst {
+        if (Runtime.version() < oldestPackagingJdk) {
+            throw new GradleException("Packaging needs JDK $oldestPackagingJdk or newer, but Gradle runs on " +
+                    "${Runtime.version()}. Point JAVA_HOME to a newer JDK.")
+        }
+
         delete appImageRoot
     }
 }
@@ -288,36 +299,49 @@ tasks.register('trainAot', Exec) {
     }
 }
 
-// jpackage has no option for the WiX bitmaps, so the JDK's own main.wxs gets two WixVariable lines.
-// Reading it from the running JDK keeps the rest of the file in step with the jpackage that uses it.
+// jpackage has no option for the WiX bitmaps, nor for installing a build over another build of the same version, so
+// the JDK's own main.wxs is adjusted. Reading it from the running JDK keeps the rest of the file in step with the
+// jpackage that uses it.
 def installerArt = layout.projectDirectory.dir('src/installer/windows')
 def installerResources = layout.buildDirectory.dir('installer-resources')
 
 tasks.register('prepareInstallerResources') {
     group = 'distribution'
-    description = 'Writes the WiX source that shows the Spark artwork in the Windows installer.'
+    description = 'Writes the WiX source for the Spark artwork and for installing over the same version.'
     onlyIf { isWindows }
     inputs.files(installerArt.file('banner.bmp'), installerArt.file('dialog.bmp'))
+    inputs.property('jdk', Runtime.version().toString())
     outputs.dir(installerResources)
 
     doLast {
         def jdkModules = java.nio.file.FileSystems.getFileSystem(URI.create('jrt:/'))
         def jdkMainWxs = jdkModules.getPath('/modules/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs')
         def source = java.nio.file.Files.readString(jdkMainWxs)
-        def anchor = '<UIRef Id="JpUI"/>'
+        def replaceInSource = { String anchor, String replacement ->
+            if (source.count(anchor) != 1) {
+                throw new GradleException("The JDK's main.wxs no longer contains $anchor once")
+            }
 
-        if (!source.contains(anchor)) {
-            throw new GradleException("The JDK's main.wxs no longer contains $anchor")
+            source = source.replace(anchor, replacement)
         }
 
+        // jpackage derives the product code from the name and version, so Windows refuses another build of the same
+        // version, and the installer's launcher keeps the error window hidden: it just closes. A new code for each
+        // build, together with an upgrade that includes the same version, replaces the installed build instead.
+        replaceInSource('Id="$(var.JpProductCode)"', 'Id="*"')
+        replaceInSource('IncludeMaximum="$(var.JpUpgradeVersionOnlyDetectUpgrade)"', 'IncludeMaximum="yes"')
+
+        def anchor = '<UIRef Id="JpUI"/>'
         def art = installerArt.asFile
         def variables = """<WixVariable Id="WixUIBannerBmp" Value="${new File(art, 'banner.bmp')}"/>
     <WixVariable Id="WixUIDialogBmp" Value="${new File(art, 'dialog.bmp')}"/>
     $anchor"""
+        replaceInSource(anchor, variables)
+
         def target = installerResources.get().file('main.wxs').asFile
 
         target.parentFile.mkdirs()
-        target.text = source.replace(anchor, variables)
+        target.text = source
     }
 }
 
