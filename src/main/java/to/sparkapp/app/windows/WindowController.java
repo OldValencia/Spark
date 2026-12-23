@@ -65,7 +65,7 @@ public final class WindowController {
         if (!shown) {
             settleReveal();
             cancelInteraction();
-            refreshPill();
+            pill.windowHidden();
 
             return;
         }

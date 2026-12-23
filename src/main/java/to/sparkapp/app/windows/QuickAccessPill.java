@@ -4,6 +4,7 @@ import java.util.function.Supplier;
 
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.robot.Robot;
 import javafx.stage.Stage;
@@ -42,6 +43,18 @@ final class QuickAccessPill {
         edgeHover.stop();
         fullscreen.stopWatching();
         pill.hideImmediately();
+    }
+
+    /**
+     * The native window closes only after this change. A pill shown before that passes the keyboard to the hidden page
+     * instead of the app in use, so the pill waits; the pointer's place counts from now.
+     */
+    void windowHidden() {
+        if (!disposed) {
+            armEdgeAwayFromPointer();
+        }
+
+        Platform.runLater(this::refreshPill);
     }
 
     void dispose() {
@@ -120,8 +133,7 @@ final class QuickAccessPill {
             return;
         }
 
-        var current = new Robot().getMousePosition();
-        edgeArmed = edgeArmed || !edge.nearPill(current.getX(), current.getY(), false);
+        armEdgeAwayFromPointer();
         if (!preferences.isTopPill()) {
             fullscreen.stopWatching();
             pill.hideImmediately();
@@ -129,6 +141,12 @@ final class QuickAccessPill {
         }
         fullscreen.watchPill(this::followFullscreen);
         followFullscreen();
+    }
+
+    /** A pointer already at the edge must leave it before it can open Spark. */
+    private void armEdgeAwayFromPointer() {
+        var current = new Robot().getMousePosition();
+        edgeArmed = edgeArmed || !edge.nearPill(current.getX(), current.getY(), false);
     }
 
     /** The always-visible pill steps aside while a fullscreen app fills its monitor. */

@@ -35,6 +35,7 @@ import to.sparkapp.app.ui.topbar.utils.AiDockOrderUtils;
 import to.sparkapp.app.ui.tutorial.SparkTutorial;
 import to.sparkapp.app.ui.webview.FxWebViewPane;
 import to.sparkapp.app.ui.webview.OffSitePage;
+import to.sparkapp.app.utils.ForegroundHandover;
 import to.sparkapp.app.utils.GlobalHotkeyManager;
 import to.sparkapp.app.utils.NativeWindowUtils;
 import to.sparkapp.app.utils.SystemUtils;
@@ -59,7 +60,8 @@ public class MainWindow extends Stage {
     /** Lets the window finish opening before the tour starts. */
     private final PauseTransition tutorialDelay = new PauseTransition(Duration.millis(700));
     private WindowFrame frame;
-    private long previousForeground;
+    /** The window Spark was opened over, or 0. */
+    private long openedOver;
 
     // Сохраняем иконку трея, чтобы можно было удалить её при выходе
     private final SparkTray tray = new SparkTray(this::showMainWindow, this::openSite, this::performShutdown);
@@ -151,8 +153,8 @@ public class MainWindow extends Stage {
     }
 
     public void showMainWindow(long requestedAt) {
-        if (!isShowing() && !NativeWindowUtils.isSparkForeground()) {
-            previousForeground = NativeWindowUtils.foregroundWindow();
+        if (!isShowing()) {
+            openedOver = NativeWindowUtils.isSparkForeground() ? 0 : NativeWindowUtils.foregroundWindow();
         }
 
         if (autoHide != null) {
@@ -182,10 +184,6 @@ public class MainWindow extends Stage {
      * it alongside showMainWindow().
      */
     public void hideMainWindow() {
-        hideMainWindow(true);
-    }
-
-    private void hideMainWindow(boolean restoreFocus) {
         if (autoHide != null) {
             autoHide.cancel();
         }
@@ -201,9 +199,9 @@ public class MainWindow extends Stage {
         }
 
         if (windowController != null) {
-            windowController.hide(() -> finishHide(restoreFocus));
+            windowController.hide(this::finishHide);
         } else {
-            finishHide(restoreFocus);
+            finishHide();
         }
     }
 
@@ -211,16 +209,14 @@ public class MainWindow extends Stage {
         return windowController != null && windowController.getVisibility() == WindowController.Visibility.CLOSING;
     }
 
-    private void finishHide(boolean restoreFocus) {
+    private void finishHide() {
+        ForegroundHandover.toAppUnderSpark(openedOver);
+
         if (fxWebViewPane != null) {
             fxWebViewPane.onWindowHidden();
         }
 
         this.hide();
-
-        if (restoreFocus) {
-            NativeWindowUtils.restoreForeground(previousForeground);
-        }
     }
 
     public void onGlobalMousePressed() {
@@ -385,7 +381,7 @@ public class MainWindow extends Stage {
                     appPreferences,
                     windowController,
                     () -> externalPage,
-                    () -> hideMainWindow(false)
+                    this::hideMainWindow
             );
             windowController.dockedProperty().addListener((o, before, docked) -> frame.setDocked(docked));
 

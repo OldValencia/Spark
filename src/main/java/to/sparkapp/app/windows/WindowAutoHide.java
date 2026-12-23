@@ -20,7 +20,7 @@ final class WindowAutoHide {
     private final AppPreferences appPreferences;
     private final WindowController windowController;
     private final BooleanSupplier externalPage;
-    private final Runnable hideWithoutFocus;
+    private final Runnable hide;
     private final PauseTransition outsideClick = new PauseTransition(Duration.millis(100));
     private final FxTimer pointerDelay = FxTimer.once(Duration.millis(16), this::sampleHiddenPointer);
     private final PointerMotion motion = new PointerMotion();
@@ -30,12 +30,12 @@ final class WindowAutoHide {
     private long lastShown;
     private Robot pointer;
 
-    WindowAutoHide(Stage window, AppPreferences appPreferences, WindowController windowController, BooleanSupplier externalPage, Runnable hideWithoutFocus) {
+    WindowAutoHide(Stage window, AppPreferences appPreferences, WindowController windowController, BooleanSupplier externalPage, Runnable hide) {
         this.window = window;
         this.appPreferences = appPreferences;
         this.windowController = windowController;
         this.externalPage = externalPage;
-        this.hideWithoutFocus = hideWithoutFocus;
+        this.hide = hide;
         windowHidden = !window.isShowing();
         window.showingProperty().addListener((observable, previous, showing) -> windowHidden = !showing);
     }
@@ -67,7 +67,7 @@ final class WindowAutoHide {
 
                 if (window.isShowing() && appPreferences.isAutoHide() && !externalPage.getAsBoolean() &&
                         !ownForeground) {
-                    hideWithoutFocus.run();
+                    hide.run();
                 }
             });
             outsideClick.playFromStart();
