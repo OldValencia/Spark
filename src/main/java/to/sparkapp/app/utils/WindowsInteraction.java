@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.sun.jna.platform.win32.User32;
+import com.sun.jna.platform.win32.WinDef.HWND;
 import com.sun.jna.ptr.IntByReference;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -16,13 +17,14 @@ final class WindowsInteraction {
     static boolean ownsForeground() {
         var foreground = User32.INSTANCE.GetForegroundWindow();
 
-        if (foreground == null) {
-            return false;
-        }
+        return foreground != null && isSparkWindow(foreground);
+    }
 
-        var owner = User32.INSTANCE.GetAncestor(foreground, 3);
+    /** Whether a window, or the window that owns it, belongs to Spark or its browser. */
+    static boolean isSparkWindow(HWND window) {
+        var owner = User32.INSTANCE.GetAncestor(window, 3);
         var process = new IntByReference();
-        User32.INSTANCE.GetWindowThreadProcessId(owner != null ? owner : foreground, process);
+        User32.INSTANCE.GetWindowThreadProcessId(owner != null ? owner : window, process);
         var processId = Integer.toUnsignedLong(process.getValue());
 
         return processId == ProcessHandle.current().pid() || isBrowserDescendant(processId);
