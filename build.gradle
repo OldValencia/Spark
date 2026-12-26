@@ -221,7 +221,9 @@ def appImageRoot = layout.buildDirectory.dir('app-image')
 // JDK 25.0.2 writes the build folder's path into the AOT cache: without that folder, classes have no location,
 // JNativeHook cannot load and Spark fails to start on every other computer. 25.0.4 no longer does this.
 def oldestPackagingJdk = Runtime.Version.parse('25.0.4')
-def installerVersion = isMac && version.toString().startsWith('0.') ? '1' + version.toString().substring(1) : version
+// Installers know numbers only: 0.4.1-fix-installer is packaged as 0.4.1, and replaces an installed 0.4.1.
+def numericVersion = version.toString().replaceFirst(/(?<=\d)-.*/, '')
+def installerVersion = isMac && numericVersion.startsWith('0.') ? '1' + numericVersion.substring(1) : numericVersion
 def installerIcon = isWindows ? 'src/main/resources/app-icons/icon.ico' :
         isMac ? 'src/main/resources/app-icons/icon.icns' : 'src/main/resources/app-icons/icon.png'
 
@@ -307,7 +309,7 @@ def installerResources = layout.buildDirectory.dir('installer-resources')
 
 tasks.register('prepareInstallerResources') {
     group = 'distribution'
-    description = 'Writes the WiX source for the Spark artwork and for installing over the same version.'
+    description = 'Writes the WiX source for the artwork, for closing Spark and for installing over the same version.'
     onlyIf { isWindows }
     inputs.files(installerArt.file('banner.bmp'), installerArt.file('dialog.bmp'))
     inputs.property('jdk', Runtime.version().toString())
@@ -337,6 +339,20 @@ tasks.register('prepareInstallerResources') {
     <WixVariable Id="WixUIDialogBmp" Value="${new File(art, 'dialog.bmp')}"/>
     $anchor"""
         replaceInSource(anchor, variables)
+
+        // Windows cannot replace the files of a running program, so the installer closes Spark first. The vendor
+        // tells it from other programs named Spark. WixQuietExec comes with the extension jpackage always loads.
+        def closeSpark = '&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile ' +
+                '-NonInteractive -Command &quot;Get-Process Spark -ErrorAction SilentlyContinue | ' +
+                'Where-Object Company -eq OldValencia | Stop-Process -Force -PassThru | Wait-Process -Timeout 10&quot;'
+        def directoryAnchor = '<Directory Id="TARGETDIR" Name="SourceDir"/>'
+        replaceInSource(directoryAnchor, """$directoryAnchor
+    <CustomAction Id="SetCloseSpark" Property="WixQuietExecCmdLine" Value="$closeSpark"/>
+    <CustomAction Id="CloseSpark" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="ignore"/>""")
+        def removeAnchor = '<RemoveExistingProducts Before="CostInitialize"/>'
+        replaceInSource(removeAnchor, """$removeAnchor
+      <Custom Action="CloseSpark" Before="RemoveExistingProducts"/>
+      <Custom Action="SetCloseSpark" Before="CloseSpark"/>""")
 
         def target = installerResources.get().file('main.wxs').asFile
 
