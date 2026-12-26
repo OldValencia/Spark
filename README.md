@@ -83,7 +83,7 @@ Right-click a tab, or press the keyboard's menu key. It works on any tab, not on
   <a href="docs/screenshots/window-size.png"><img src="docs/screenshots/window-size.png" alt="Window size menu with always-on-top, outside-click hiding, Remember size for ChatGPT, the S, M and L presets, and docking" width="760"></a>
 </p>
 
-**Drag the handle** in the middle to move the window; double-click it to dock at the top. Resize by the edges, or pick **S / M / L** in the size menu. A preset's arrow saves the current size into it, renames it, or resets it.
+**Drag any empty spot of the header** to move the window; double-click it to dock at the top. Resize by the edges, or pick **S / M / L** in the size menu. A preset's arrow saves the current size into it, renames it, or resets it.
 
 **Remember size for …** gives the site on screen a size of its own: the window takes it whenever you open that site. Pick a preset and the site follows the preset; resize by hand and it keeps that exact size.
 
@@ -187,8 +187,8 @@ On first launch, Sparky gives a three-step tour of the bar. You can skip it, and
 | Open a tab's menu | Right-click the tab, or the keyboard's menu key |
 | Reorder sites in the list | **Alt + ↑ / ↓** on a list grip |
 | Sign out of one site | Tab menu → **Clear site data…** |
-| Move the window | Drag the central handle |
-| Dock at the top | Double-click the handle, or **Window size → Dock at the top** |
+| Move the window | Drag any empty spot of the header |
+| Dock at the top | Double-click an empty spot of the header, or **Window size → Dock at the top** |
 | Resize, pin, or fill the screen | **Window size** menu |
 | Hide Spark | The chevron at the right of the header |
 | Zoom the website | **Ctrl + mouse wheel**, **Ctrl + +**, **Ctrl + −** |

@@ -101,13 +101,12 @@ public class TopBarArea extends HBox {
         drag.setAccessibleText("Drag to move; double-click to dock at the top");
         Tooltip.install(drag, ShellTooltip.create("Drag to move · Double-click to dock at the top"));
         HBox.setHgrow(drag, Priority.ALWAYS);
-        controller.installDragArea(drag);
+        controller.installDragArea(this);
+        // The tabs' scroll pane keeps presses to itself, so the gaps between tabs need their own handlers.
+        controller.installDragArea(dock.getScrollPane().getContent());
 
-        var size = button("arrows-pointing-out", "Window size");
+        var size = button("window-size", "Window size");
         sizeButton = size;
-        size.getStyleClass().setAll("button", "shell-size");
-        size.setPrefWidth(Region.USE_COMPUTED_SIZE);
-        size.setMinWidth(Region.USE_PREF_SIZE);
         size.setOnAction(e -> {
             sites.hide();
             options.dismiss();

@@ -6,7 +6,7 @@ Spark's MIT license covers its own code and artwork. It does not replace the lic
 
 The Java browser integration originated in [webview_java](https://github.com/OldValencia/webview_java), based on Casterlabs' SDK. It has since been substantially rewritten. The native browser libraries derive from [webview](https://github.com/webview/webview). Both are MIT-licensed; the original notices for Alex Bowles / Casterlabs, Serge Zaitsev and Steffen André Langnes are preserved in `webview-java-MIT.md`. Bundled native build provenance is documented in [docs/native/README.md](docs/native/README.md).
 
-[Heroicons](https://github.com/tailwindlabs/heroicons), commit `616b7a4dbbf3d011760af8066262cd5c6b3868f3`, is MIT-licensed. Its notice is preserved in `Heroicons-MIT.txt` and the icon resources. Spark's mascot, pin and coffee glyphs are original project artwork.
+[Heroicons](https://github.com/tailwindlabs/heroicons), commit `616b7a4dbbf3d011760af8066262cd5c6b3868f3`, is MIT-licensed. Its notice is preserved in `Heroicons-MIT.txt` and the icon resources. Spark's mascot, pin, coffee and window size glyphs are original project artwork.
 
 ## Runtime dependencies
 

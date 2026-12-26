@@ -56,8 +56,7 @@ svg('tour.svg', 1200, 440, 'A guide to the Spark header',
   ${plus}
   <path d="M770 252H796" stroke="#6c6d76" stroke-width="4" stroke-linecap="round"/>
   <g fill="none" stroke="#c3c3cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="970" y="235" width="34" height="34" rx="8" stroke="#494a53"/>
-    <path d="M980 249V244H985M994 255V260H989M980 244L985 249M994 260L989 255"/>
+    <path d="M978 249V245H983M991 245H996V249M996 255V259H991M983 259H978V255"/>
     <path d="M1108 255L1115 248L1122 255"/>
   </g>
   <g fill="#c3c3cc"><circle cx="1049" cy="252" r="1.6"/><circle cx="1057" cy="252" r="1.6"/><circle cx="1065" cy="252" r="1.6"/></g>

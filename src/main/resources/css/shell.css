@@ -1,10 +1,9 @@
 .root { -fx-font-family: 'Segoe UI'; -fx-font-size: 13px; -fx-base: #2d2e33; -fx-accent: #b8b8c4; -fx-focus-color: transparent; -fx-faint-focus-color: transparent; }
 .shell-bar { -fx-background-color: transparent; -fx-padding: 0 9 0 5; -fx-spacing: 6; -fx-alignment: center-left; }
-.shell-button, .shell-size { -fx-background-color: transparent; -fx-text-fill: #bdbdc7; -fx-background-radius: 7; -fx-padding: 5; -fx-cursor: hand; }
-.shell-button:hover, .shell-size:hover { -fx-background-color: #ffffff12; }
-.shell-button:focused, .shell-size:focused { -fx-border-color: #92929f; -fx-border-radius: 7; }
+.shell-button { -fx-background-color: transparent; -fx-text-fill: #bdbdc7; -fx-background-radius: 7; -fx-padding: 5; -fx-cursor: hand; }
+.shell-button:hover { -fx-background-color: #ffffff12; }
+.shell-button:focused { -fx-border-color: #92929f; -fx-border-radius: 7; }
 .shell-button:selected { -fx-background-color: #ffffff15; }
-.shell-size { -fx-border-color: #ffffff20; -fx-border-radius: 7; -fx-font-size: 11.5px; -fx-padding: 5 7; }
 .off-site-bar { -fx-background-color: #2d2e33; -fx-background-radius: 8 8 0 0; -fx-padding: 0 6 0 2; -fx-spacing: 6; -fx-alignment: center-left; }
 .off-site-address { -fx-text-fill: #e2e2ea; -fx-font-size: 12.5px; }
 .off-site-open { -fx-font-size: 12px; -fx-padding: 4 8; }

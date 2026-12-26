@@ -5,3 +5,4 @@ License: MIT (see LICENSE.txt)
 
 pin.svg is an original Spark UI glyph, distributed under the project's MIT license.
 coffee.svg is an original Spark UI glyph, distributed under the project's MIT license.
+window-size.svg is an original Spark UI glyph, distributed under the project's MIT license.
