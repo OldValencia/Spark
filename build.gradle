@@ -26,8 +26,8 @@ javafx {
     modules = [ 'javafx.controls', 'javafx.swing' ]
 }
 
-def junitVersion = '5.10.2'
-def lombokVersion = '1.18.42'
+def junitVersion = '6.1.3'
+def lombokVersion = '1.18.48'
 
 def isWindows = org.gradle.internal.os.OperatingSystem.current().isWindows()
 def isMac = org.gradle.internal.os.OperatingSystem.current().isMacOsX()
@@ -139,7 +139,7 @@ dependencies {
     testImplementation "org.junit.jupiter:junit-jupiter-api:$junitVersion"
     testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:$junitVersion"
     // Gradle 9 no longer provides the launcher for the JUnit Platform.
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:$junitVersion"
 }
 
 tasks.withType(Test).configureEach {
