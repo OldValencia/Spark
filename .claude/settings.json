@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py \"$CLAUDE_PROJECT_DIR/tools/finish_check.py\" --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

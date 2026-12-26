@@ -55,3 +55,7 @@ bin/
 /dataSources.local.xml
 # Editor-based HTTP Client requests
 /httpRequests/
+
+### Local tools ###
+__pycache__/
+/.claude/settings.local.json
