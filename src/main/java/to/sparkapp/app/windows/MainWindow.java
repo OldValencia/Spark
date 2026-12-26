@@ -33,6 +33,7 @@ import to.sparkapp.app.ui.topbar.components.MascotReaction;
 import to.sparkapp.app.ui.topbar.components.PageLoadingBar;
 import to.sparkapp.app.ui.topbar.utils.AiDockOrderUtils;
 import to.sparkapp.app.ui.tutorial.SparkTutorial;
+import to.sparkapp.app.ui.updates.UpdatePrompt;
 import to.sparkapp.app.ui.webview.FxWebViewPane;
 import to.sparkapp.app.ui.webview.OffSitePage;
 import to.sparkapp.app.utils.ForegroundHandover;
@@ -447,6 +448,10 @@ public class MainWindow extends Stage {
                 showMainWindow();
             } else {
                 windowController.refreshPill();
+            }
+
+            if (appPreferences.isCheckUpdatesOnStartupEnabled()) {
+                new UpdatePrompt(this, appPreferences, this::quit).check();
             }
 
         } catch (Exception e) {

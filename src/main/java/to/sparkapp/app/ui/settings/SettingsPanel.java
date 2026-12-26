@@ -2,7 +2,6 @@ package to.sparkapp.app.ui.settings;
 
 import java.util.function.Consumer;
 
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
@@ -23,7 +22,6 @@ import to.sparkapp.app.ui.settings.components.SettingsRow;
 import to.sparkapp.app.ui.settings.components.SettingsSection;
 import to.sparkapp.app.ui.settings.components.SettingsToggleRow;
 import to.sparkapp.app.utils.GlobalHotkeyManager;
-import to.sparkapp.app.utils.UpdateChecker;
 
 @Slf4j
 public class SettingsPanel extends VBox {
@@ -63,18 +61,6 @@ public class SettingsPanel extends VBox {
 
         initLayout();
         buildUI();
-
-        if (appPreferences.isCheckUpdatesOnStartupEnabled()) {
-            Platform.runLater(() -> {
-                var scene = this.getScene();
-
-                if (scene != null) {
-                    UpdateChecker.check(scene.getWindow());
-                } else {
-                    UpdateChecker.check(null);
-                }
-            });
-        }
     }
 
     private void initLayout() {

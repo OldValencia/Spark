@@ -201,6 +201,15 @@ public class AppPreferences {
         return Boolean.TRUE.equals(config.checkUpdatesOnStartup);
     }
 
+    public synchronized String getSkippedUpdate() {
+        return config.skippedUpdate;
+    }
+
+    public synchronized void setSkippedUpdate(String tag) {
+        config.skippedUpdate = tag;
+        save();
+    }
+
     public synchronized void setAutoStartEnabled(boolean autoStartEnabled) {
         config.autoStartEnabled = autoStartEnabled;
         save();

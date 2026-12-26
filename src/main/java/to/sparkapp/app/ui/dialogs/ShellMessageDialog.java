@@ -1,5 +1,6 @@
 package to.sparkapp.app.ui.dialogs;
 
+import javafx.beans.value.ObservableStringValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -69,6 +70,15 @@ public final class ShellMessageDialog extends Stage {
 
     public ShellMessageDialog text(String text) {
         content.getChildren().add(wrapped(text, "dialog-text"));
+
+        return this;
+    }
+
+    /** Text that changes while the dialog is open, such as progress. */
+    public ShellMessageDialog text(ObservableStringValue text) {
+        var label = wrapped("", "dialog-text");
+        label.textProperty().bind(text);
+        content.getChildren().add(label);
 
         return this;
     }

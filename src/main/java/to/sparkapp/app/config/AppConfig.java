@@ -41,6 +41,8 @@ final class AppConfig {
     Boolean muteSites;
     Boolean muteSitesWhileHidden;
     Boolean tutorialDone;
+    /** The release the user chose not to be asked about again. */
+    String skippedUpdate;
 
     boolean initializeDefaults() {
         boolean changed = false;
