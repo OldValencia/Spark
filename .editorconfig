@@ -1,0 +1,14 @@
+root = true
+
+# As in .gitattributes, for what an editor writes before Git sees it.
+[*]
+charset = utf-8
+end_of_line = lf
+
+[*.{bat,cmd}]
+end_of_line = crlf
+
+[*.java]
+indent_style = space
+indent_size = 4
+max_line_length = 120

@@ -1,0 +1,16 @@
+# LF in the repository and in the working copy, on every system.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.bmp binary
+*.dll binary
+*.dylib binary
+*.gif binary
+*.icns binary
+*.ico binary
+*.jar binary
+*.mp4 binary
+*.png binary
+*.so binary
