@@ -434,6 +434,7 @@ public class MainWindow extends Stage {
             });
             settingsPanel.setOnZoomEnabledChanged(enabled -> fxWebViewPane.refreshZoom());
             settingsPanel.setOnShowTutorial(this::replayTutorial);
+            settingsPanel.setOnQuit(this::quit);
 
             settingsWindow = new SettingsWindow(this, settingsPanel);
 

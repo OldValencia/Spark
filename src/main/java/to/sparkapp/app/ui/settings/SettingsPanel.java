@@ -50,6 +50,9 @@ public class SettingsPanel extends VBox {
     private Runnable onAppearanceChanged;
     @Setter
     private Runnable onShowTutorial;
+    /** Quits Spark, for imported settings that take effect at the next start. */
+    @Setter
+    private Runnable onQuit;
 
     private final AppPreferences appPreferences;
     private final GlobalHotkeyManager hotkeyManager;
@@ -99,7 +102,7 @@ public class SettingsPanel extends VBox {
         buildBrowserSection();
         addStrut(SECTION_GAP);
 
-        addSection("Backup", new BackupSettingsCard(appPreferences));
+        addSection("Backup", new BackupSettingsCard(appPreferences, this::quit));
         addStrut(SECTION_GAP);
 
         buildHelpSection();
@@ -121,6 +124,12 @@ public class SettingsPanel extends VBox {
     private void appearanceChanged() {
         if (onAppearanceChanged != null) {
             onAppearanceChanged.run();
+        }
+    }
+
+    private void quit() {
+        if (onQuit != null) {
+            onQuit.run();
         }
     }
 

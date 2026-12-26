@@ -13,15 +13,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * Packs the sites, their icons and the preferences into one ZIP file for another PC. There is no
- * import: the archive explains which folder to copy it into.
+ * Packs the sites, their icons and the preferences into one ZIP file for another PC, where
+ * {@link SettingsImport} brings them back.
  */
 public final class SettingsExport {
-    private static final String CONFIG = "app-config.json";
-    private static final String PROVIDERS = "providers.json";
-    private static final String ICONS = "icons";
+    static final String CONFIG = "app-config.json";
+    static final String PROVIDERS = "providers.json";
+    static final String ICONS = "icons";
     /** Addresses of the pages the user had open: links to their own chats. */
-    private static final List<String> PRIVATE_KEYS = List.of("siteUrls", "lastUrl", "lastSiteId");
+    static final List<String> PRIVATE_KEYS = List.of("siteUrls", "lastUrl", "lastSiteId");
 
     private final Path dataDirectory;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -37,11 +37,6 @@ public final class SettingsExport {
     /** A file name such as spark-settings-2026-11-08.zip. */
     public static String suggestedFileName() {
         return "spark-settings-" + LocalDate.now() + ".zip";
-    }
-
-    /** The folder an archive is copied into, written so it also fits another user's PC. */
-    public static String restoreFolder() {
-        return AppPaths.displayDir();
     }
 
     /** Writes the archive; a failed export leaves no partial file behind. */
@@ -103,16 +98,14 @@ public final class SettingsExport {
         return """
                 Spark settings, exported %s
 
-                To use them on this or another PC:
-                1. Quit Spark: right-click the tray icon and choose Exit Spark.
-                2. Copy everything from this archive into
-                   %s
-                   and replace the files that are already there.
-                3. Start Spark.
+                To use them on this or another PC, open Settings in Spark, find Backup and
+                choose Import. Spark 0.4.0 and older has no Import; quit it there and copy the
+                files from this archive into
+                %s
 
                 Included: your sites and their icons, size presets, window position, shortcut and
                 other preferences.
                 Not included: sign-ins and website data, extensions, logs, and the pages you had open.
-                """.formatted(LocalDate.now(), restoreFolder()).replace("\n", "\r\n");
+                """.formatted(LocalDate.now(), AppPaths.displayDir()).replace("\n", "\r\n");
     }
 }
