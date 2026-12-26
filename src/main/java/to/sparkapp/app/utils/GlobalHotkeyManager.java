@@ -17,9 +17,11 @@ import javafx.util.Duration;
 
 
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import to.sparkapp.app.config.AppPreferences;
 import to.sparkapp.app.windows.MainWindow;
 
+@Slf4j
 public class GlobalHotkeyManager implements NativeKeyListener, NativeMouseInputListener {
 
     private static final int MOUSE_OFFSET = 10_000;
@@ -61,8 +63,10 @@ public class GlobalHotkeyManager implements NativeKeyListener, NativeMouseInputL
             GlobalScreen.addNativeMouseListener(this);
             GlobalScreen.addNativeMouseMotionListener(this);
             initialized = true;
-        } catch (NativeHookException e) {
+            log.info("Global hotkey manager initialized");
+        } catch (NativeHookException failure) {
             initialized = false;
+            log.error("Could not register the global keyboard hook, so the shortcut will not work", failure);
         }
     }
 
@@ -77,7 +81,8 @@ public class GlobalHotkeyManager implements NativeKeyListener, NativeMouseInputL
             GlobalScreen.removeNativeMouseListener(this);
             GlobalScreen.removeNativeMouseMotionListener(this);
             GlobalScreen.unregisterNativeHook();
-        } catch (NativeHookException ignored) {
+        } catch (NativeHookException failure) {
+            log.warn("Could not release the global keyboard hook", failure);
         }
     }
 
@@ -125,7 +130,7 @@ public class GlobalHotkeyManager implements NativeKeyListener, NativeMouseInputL
         }
 
         synchronized (pressedKeys) {
-            if (pressedKeys.containsAll(saved)) {
+            if (HotkeyMatch.matches(pressedKeys, saved)) {
                 hotkeyTriggered = true;
 
                 long requestedAt = System.nanoTime();
