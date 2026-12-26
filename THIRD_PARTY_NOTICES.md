@@ -14,12 +14,12 @@ Versions below correspond to the resolved runtime classpath. Libraries are shipp
 
 | Component | Version | License used | Source |
 | --- | --- | --- | --- |
-| Jackson annotations | 2.22 | Apache-2.0 | [Jackson](https://github.com/FasterXML/jackson-annotations/tree/jackson-annotations-2.22) |
-| Jackson core and databind | 2.22.4 | Apache-2.0; core embeds FastDoubleParser and Schubfach (MIT) | [Core](https://github.com/FasterXML/jackson-core), [databind](https://github.com/FasterXML/jackson-databind) |
-| JSVG | 2.0.0 | MIT | [JSVG](https://github.com/weisJ/jsvg/tree/v2.0.0) |
-| JNA and JNA platform | 5.14.0 | Apache-2.0, selected from Apache-2.0 / LGPL-2.1-or-later | [JNA](https://github.com/java-native-access/jna/tree/5.14.0) |
-| SLF4J API | 2.0.18 | MIT | [SLF4J](https://github.com/qos-ch/slf4j/tree/v_2.0.18) |
-| Logback classic and core | 1.6.3 | EPL-2.0, selected from EPL-2.0 / LGPL-2.1 | [Logback source](https://github.com/qos-ch/logback/tree/v_1.6.3) |
+| Jackson annotations | 2.23 | Apache-2.0 | [Jackson](https://github.com/FasterXML/jackson-annotations/tree/jackson-annotations-2.23) |
+| Jackson core and databind | 2.23.1 | Apache-2.0; core embeds FastDoubleParser and Schubfach (MIT) | [Core](https://github.com/FasterXML/jackson-core), [databind](https://github.com/FasterXML/jackson-databind) |
+| JSVG | 2.2.0 | MIT | [JSVG](https://github.com/weisJ/jsvg/tree/v2.2.0) |
+| JNA and JNA platform | 5.19.1 | Apache-2.0, selected from Apache-2.0 / LGPL-2.1-or-later | [JNA](https://github.com/java-native-access/jna/tree/5.19.1) |
+| SLF4J API | 2.0.20 | MIT | [SLF4J](https://github.com/qos-ch/slf4j/tree/v_2.0.20) |
+| Logback classic and core | 1.6.10 | EPL-2.0, selected from EPL-2.0 / LGPL-2.1 | [Logback source](https://github.com/qos-ch/logback/tree/v_1.6.10) |
 | JNativeHook | 2.2.2 | LGPL-3.0-or-later | [JNativeHook source and build files](https://github.com/kwhat/jnativehook/tree/2.2.2) |
 | JavaFX base, graphics, controls and swing | 25.0.5 | GPL-2.0 with the Classpath exception; individual files may carry additional notices | [OpenJFX source](https://github.com/openjdk/jfx25u/tree/25.0.5%2B1) |
 
