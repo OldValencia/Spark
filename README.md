@@ -232,10 +232,10 @@ Settings on Windows live here:
 ├── *.json.bak          Previous readable configuration files
 ├── icons\              Site icons
 ├── extensions\         Imported extensions (one folder each)
-└── logs\               Application logs
+└── logs\               Application logs, 50 MB at most
 ```
 
-**Settings → Backup → Export…** saves your sites, their icons and preferences to a ZIP file for another PC; see [moving Spark to another PC](docs/troubleshooting.md#moving-spark-to-another-pc).
+**Settings → Backup → Export…** saves your sites, their icons and preferences to a ZIP file, and **Import…** brings them back on this or another PC; see [moving Spark to another PC](docs/troubleshooting.md#moving-spark-to-another-pc).
 
 **Clear site data…** in a tab's menu clears that site's cookies and storage after confirmation; the other sites stay signed in. **Settings → Browser → Clear site data** clears cookies and website storage across Spark's whole browser profile. Both sign you out and reload the pages they clear, so finish or copy any unsent text first.
 
