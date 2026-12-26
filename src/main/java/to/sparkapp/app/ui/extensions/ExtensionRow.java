@@ -155,7 +155,7 @@ final class ExtensionRow extends VBox {
 
         openError.setVisible(false);
         var windowId = ExtensionManager.instance().whenSynchronized()
-                .thenCompose(ignored -> active.extensionContextWindow());
+                .thenCompose(ignored -> active.getExtensions().contextWindow());
         windowId.whenComplete((id, error) -> Platform.runLater(() -> {
             if (error != null) {
                 openError.setText("Could not connect the extension to the current site. " + error.getMessage());

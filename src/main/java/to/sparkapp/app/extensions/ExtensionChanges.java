@@ -17,7 +17,7 @@ final class ExtensionChanges {
         var saved = store.get(directory);
         var id = installedId(entry, saved);
         if (id != null) {
-            browser.setExtensionEnabled(id, enabled).get(ExtensionSynchronization.BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().setEnabled(id, enabled).get(ExtensionSynchronization.BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
         if (saved != null) {
             store.put(directory, saved.withEnabled(enabled));
@@ -29,7 +29,7 @@ final class ExtensionChanges {
         var directory = entry.manifest().directory();
         var id = installedId(entry, store.get(directory));
         if (id != null) {
-            browser.removeExtension(id).get(ExtensionSynchronization.BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().remove(id).get(ExtensionSynchronization.BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             store.forgetInstallation(id);
         }
         store.remove(directory);
@@ -42,7 +42,7 @@ final class ExtensionChanges {
             return null;
         }
 
-        var installed = browser.listExtensions().get(ExtensionSynchronization.BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        var installed = browser.getExtensions().list().get(ExtensionSynchronization.BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         return installed.stream().anyMatch(item -> item.id().equals(id)) ? id : null;
     }
 }

@@ -22,7 +22,7 @@ final class ExtensionSynchronization {
         progress.accept("Reading installed extensions…");
 
         var store = new ExtensionStore();
-        var installed = browser.listExtensions().get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        var installed = browser.getExtensions().list().get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         var directories = store.availableDirectories();
         var folders = new ExtensionFolderSynchronization(browser, store, installed, progress);
         var entries = new ArrayList<ExtensionEntry>();

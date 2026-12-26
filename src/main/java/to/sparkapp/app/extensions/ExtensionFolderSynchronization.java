@@ -92,9 +92,9 @@ final class ExtensionFolderSynchronization {
     /** Installing an existing path reloads it under the same ID; the saved enabled state is restored. */
     private BrowserExtension install(Path directory, Saved saved) throws Exception {
         var startedAt = System.nanoTime();
-        var extension = browser.installExtension(directory).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        var extension = browser.getExtensions().install(directory).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         if (saved != null) {
-            browser.setExtensionEnabled(extension.id(), saved.enabled()).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().setEnabled(extension.id(), saved.enabled()).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             extension = new BrowserExtension(extension.id(), extension.name(), saved.enabled());
         }
         log.info("Extension browser installation finished: folder={}, elapsedMs={}", directory.getFileName(), elapsedMillis(startedAt));
@@ -106,7 +106,7 @@ final class ExtensionFolderSynchronization {
     private void whileDisabled(BrowserExtension extension, FileChange change) throws Exception {
         var restoreEnabled = extension != null && extension.enabled();
         if (restoreEnabled) {
-            browser.setExtensionEnabled(extension.id(), false).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().setEnabled(extension.id(), false).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
 
         try {
@@ -121,7 +121,7 @@ final class ExtensionFolderSynchronization {
 
     private void enableAfterFailure(BrowserExtension extension, Exception failure) {
         try {
-            browser.setExtensionEnabled(extension.id(), true).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().setEnabled(extension.id(), true).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception restoreError) {
             failure.addSuppressed(restoreError);
         }

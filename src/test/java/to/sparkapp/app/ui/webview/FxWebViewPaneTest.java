@@ -315,10 +315,10 @@ class FxWebViewPaneTest {
         var result = new CompletableFuture<Long>();
         manager.dispatch(() -> {
             try {
-                var viewField = WebviewManager.class.getDeclaredField("webview");
-                viewField.setAccessible(true);
+                var viewMethod = WebviewManager.class.getDeclaredMethod("webview");
+                viewMethod.setAccessible(true);
 
-                var view = viewField.get(manager);
+                var view = viewMethod.invoke(manager);
                 var windowsMethod = view.getClass().getDeclaredMethod("windows");
                 windowsMethod.setAccessible(true);
 

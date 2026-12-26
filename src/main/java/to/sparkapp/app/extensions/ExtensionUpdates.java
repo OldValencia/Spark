@@ -117,7 +117,7 @@ final class ExtensionUpdates {
         var saved = store.get(installed);
         var running = saved != null && saved.enabled() && saved.id() != null && isInstalled(saved.id());
         if (running) {
-            browser.setExtensionEnabled(saved.id(), false).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().setEnabled(saved.id(), false).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         }
 
         try {
@@ -125,18 +125,18 @@ final class ExtensionUpdates {
         } catch (Exception error) {
             ExtensionFiles.deleteTree(updated);
             if (running) {
-                browser.setExtensionEnabled(saved.id(), true).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                browser.getExtensions().setEnabled(saved.id(), true).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             }
             throw error;
         }
     }
 
     private boolean isInstalled(String id) throws Exception {
-        var installed = browser.listExtensions().get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        var installed = browser.getExtensions().list().get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         return installed.stream().anyMatch(extension -> extension.id().equals(id));
     }
 
     private String browserVersion() throws Exception {
-        return browser.browserVersion().get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        return browser.getExtensions().browserVersion().get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
 }

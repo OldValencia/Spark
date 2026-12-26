@@ -56,7 +56,7 @@ class ExtensionBootstrapUpgradeTest {
             assertEquals(Files.readString(folder.resolve(BOOTSTRAP)), ExtensionContextScript.bootstrap(),
                     "Synchronization must replace a bootstrap written by an earlier build");
 
-            var windowId = browser.extensionContextWindow().get(5, TimeUnit.SECONDS);
+            var windowId = browser.getExtensions().contextWindow().get(5, TimeUnit.SECONDS);
             var popup = open(owner, entry, windowId);
             try {
                 var tabs = evaluate(popup, SNAPSHOT);

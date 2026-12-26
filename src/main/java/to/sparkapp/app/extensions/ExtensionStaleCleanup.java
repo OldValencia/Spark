@@ -38,7 +38,7 @@ final class ExtensionStaleCleanup {
 
     private void remove(BrowserExtension extension) {
         try {
-            browser.removeExtension(extension.id()).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            browser.getExtensions().remove(extension.id()).get(BROWSER_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             store.forgetInstallation(extension.id());
             log.info("Removed an extension without a managed folder: name={}, id={}", extension.name(), extension.id());
         } catch (Exception error) {
