@@ -30,11 +30,13 @@ public class WebviewManager {
     private static final int CONTEXT_WINDOW_TIMEOUT_SECONDS = 5;
     private static final int PAGE_NAMES_TIMEOUT_SECONDS = 2;
     private static final int SITE_DATA_TIMEOUT_SECONDS = 15;
+    private static final int UNSENT_TEXT_TIMEOUT_SECONDS = 10;
     /** Sites often set their title just after the first load; that is not an update yet. */
     private static final long TITLE_QUIET_NANOS = 2_000_000_000L;
 
     private final AppPreferences appPreferences;
     private final BrowserPresentation presentation;
+    private final StartPageReturn startPageReturn = new StartPageReturn(new LeavablePage());
     private Runnable shutdownCallback;
     private volatile Webview webview;
 
@@ -516,6 +518,7 @@ public class WebviewManager {
         presentation.hibernate();
         refreshResourcePolicy();
         scheduleSleep();
+        startPageReturn.pageHidden();
     }
 
     /** Checks again once the page has been hidden long enough to sleep and give memory back. */
@@ -529,6 +532,7 @@ public class WebviewManager {
     }
 
     public void wakeup(long parentHandle) {
+        startPageReturn.pageShown();
         presentation.wakeup(parentHandle, pagePresentable && loadError == null);
 
         if (disposed.get() || !SystemUtils.isWindows()) {
@@ -637,6 +641,11 @@ public class WebviewManager {
     public void setAwakeInBackground(boolean awake) {
         presentation.setAwakeInBackground(awake);
         refreshResourcePolicy();
+    }
+
+    /** Whether the site goes back to its start page after an hour out of sight. */
+    public void setReturningToStart(boolean returning) {
+        startPageReturn.setEnabled(returning);
     }
 
     /** Shows the site's mobile or desktop version; a page already open is loaded again in that version. */
@@ -820,5 +829,24 @@ public class WebviewManager {
     public void setVisible(boolean visible) {
         presentation.requestVisible(visible);
         refreshResourcePolicy();
+    }
+
+    private final class LeavablePage implements StartPageReturn.Page {
+        @Override
+        public boolean canLeave() {
+            return ready.get() && !disposed.get() && !playingAudio && !extraPageOpen && !navigator.isOnStartPage();
+        }
+
+        @Override
+        public CompletableFuture<Boolean> hasUnsentText() {
+            return extensionOperation(UnsentText::find, UNSENT_TEXT_TIMEOUT_SECONDS);
+        }
+
+        @Override
+        public void openStartPage() {
+            // The start page's own title is not news.
+            firstPageLoaded = false;
+            navigator.openStartPage();
+        }
     }
 }

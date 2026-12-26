@@ -13,6 +13,7 @@ import to.sparkapp.app.config.AppPreferences;
 import to.sparkapp.app.config.MuteRule;
 import to.sparkapp.app.ui.topbar.components.AiDock;
 import to.sparkapp.app.ui.topbar.components.DockItemNode;
+import to.sparkapp.app.ui.topbar.components.ShellTooltip;
 import to.sparkapp.app.ui.webview.FxWebViewPane;
 import to.sparkapp.app.ui.webview.SitePage;
 import to.sparkapp.app.utils.UrlUtils;
@@ -21,6 +22,8 @@ import to.sparkapp.app.utils.UrlUtils;
  * Menu of a site tab, opened by a right-click. Its actions apply to that site, even when another one is open.
  */
 final class SiteTabMenu extends ShellPopover {
+    private static final String RETURN_TO_START_HINT = "After an hour out of sight, this tab goes back to the site's " +
+            "start page. It stays if the page has text in a field or plays sound.";
     private final AiDock dock;
     private final FxWebViewPane browser;
     private final AppPreferences preferences;
@@ -29,6 +32,7 @@ final class SiteTabMenu extends ShellPopover {
     private final BooleanProperty mutedWhileHidden = new SimpleBooleanProperty();
     private final BooleanProperty mobile = new SimpleBooleanProperty();
     private final BooleanProperty awakeInBackground = new SimpleBooleanProperty();
+    private final BooleanProperty returningToStart = new SimpleBooleanProperty();
     private final SiteZoomRow zoom = new SiteZoomRow();
     private final List<Button> pageActions;
     private final Button moveLeft;
@@ -61,6 +65,8 @@ final class SiteTabMenu extends ShellPopover {
         setting("eye-slash", "Mute while Spark is hidden", mutedWhileHidden,
                 () -> toggleMute(MuteRule.WHILE_HIDDEN, mutedWhileHidden));
         setting("clock", "Stay awake in background", awakeInBackground, this::toggleAwakeInBackground);
+        setting("home", "Reset after an hour", returningToStart, this::toggleReturningToStart)
+                .setTooltip(ShellTooltip.create(RETURN_TO_START_HINT));
         separator();
 
         moveLeft = action("arrow-left", "Move left", () -> dock.move(site().id(), -1));
@@ -98,6 +104,7 @@ final class SiteTabMenu extends ShellPopover {
         muted.set(preferences.isSiteMuted(site().id(), MuteRule.ALWAYS));
         mutedWhileHidden.set(preferences.isSiteMuted(site().id(), MuteRule.WHILE_HIDDEN));
         awakeInBackground.set(preferences.isSiteAwakeInBackground(site().id()));
+        returningToStart.set(preferences.isSiteReturningToStart(site().id()));
 
         var index = dock.indexOf(site().id());
         moveLeft.setDisable(index <= 0);
@@ -116,6 +123,12 @@ final class SiteTabMenu extends ShellPopover {
         awakeInBackground.set(!awakeInBackground.get());
         preferences.setSiteAwakeInBackground(site().id(), awakeInBackground.get());
         browser.setAwakeInBackground(site().id(), awakeInBackground.get());
+    }
+
+    private void toggleReturningToStart() {
+        returningToStart.set(!returningToStart.get());
+        preferences.setSiteReturningToStart(site().id(), returningToStart.get());
+        browser.setReturningToStart(site().id(), returningToStart.get());
     }
 
     private void toggleMute(MuteRule rule, BooleanProperty state) {

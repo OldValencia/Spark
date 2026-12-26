@@ -70,6 +70,7 @@ Right-click a tab, or press the keyboard's menu key. It works on any tab, not on
 - **Mobile version** shows the layout the site gives a phone: handy for Instagram, X or YouTube in a tall, narrow window.
 - **Copy link** and **Open in browser** for the page you're on.
 - **Mute site**, always or only while Spark is hidden.
+- **Reset after an hour** takes the tab back to the site's start page once it has been out of sight that long, for a fresh AI chat each time. Off by default; a page with text in a field or sound playing stays.
 - **Move left / right**, and **Edit site…**
 - **Clear site data…** signs you out of that one site; the others stay signed in.
 

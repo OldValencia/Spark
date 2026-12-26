@@ -326,6 +326,15 @@ public class AppPreferences {
         siteSettings.setAwakeInBackground(siteId, awake);
     }
 
+    /** Whether the site goes back to its start page after a while out of sight. */
+    public synchronized boolean isSiteReturningToStart(String siteId) {
+        return siteSettings.isReturningToStart(siteId);
+    }
+
+    public synchronized void setSiteReturningToStart(String siteId, boolean returning) {
+        siteSettings.setReturningToStart(siteId, returning);
+    }
+
     public record WindowPlacement(boolean docked, double x, double y, double width, double height, double manualWidth,
                                   double manualHeight, double monitorX, double monitorY) {
     }

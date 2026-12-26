@@ -11,26 +11,31 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
  * @param windowSize      the site's own window size, or {@code null} when it uses the size shared by all sites
  * @param mobile          whether the site shows its mobile version
  * @param sleepsAtOnce    whether the site's page sleeps as soon as it is hidden, instead of staying awake for a while
+ * @param returnsToStart  whether the site goes back to its start page after a while out of sight
  */
 record SiteSettings(Double zoomLevel, Boolean muted, Boolean mutedWhenHidden, SiteWindowSize windowSize,
-                    Boolean mobile, Boolean sleepsAtOnce) {
+                    Boolean mobile, Boolean sleepsAtOnce, Boolean returnsToStart) {
 
-    static final SiteSettings DEFAULTS = new SiteSettings(null, null, null, null, null, null);
+    static final SiteSettings DEFAULTS = new SiteSettings(null, null, null, null, null, null, null);
 
     SiteSettings withZoomLevel(Double level) {
-        return new SiteSettings(level, muted, mutedWhenHidden, windowSize, mobile, sleepsAtOnce);
+        return new SiteSettings(level, muted, mutedWhenHidden, windowSize, mobile, sleepsAtOnce, returnsToStart);
     }
 
     SiteSettings withWindowSize(SiteWindowSize size) {
-        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, size, mobile, sleepsAtOnce);
+        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, size, mobile, sleepsAtOnce, returnsToStart);
     }
 
     SiteSettings withMobile(Boolean value) {
-        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, windowSize, value, sleepsAtOnce);
+        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, windowSize, value, sleepsAtOnce, returnsToStart);
     }
 
     SiteSettings withSleepsAtOnce(Boolean value) {
-        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, windowSize, mobile, value);
+        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, windowSize, mobile, value, returnsToStart);
+    }
+
+    SiteSettings withReturnsToStart(Boolean value) {
+        return new SiteSettings(zoomLevel, muted, mutedWhenHidden, windowSize, mobile, sleepsAtOnce, value);
     }
 
     Boolean mute(MuteRule rule) {
@@ -42,14 +47,16 @@ record SiteSettings(Double zoomLevel, Boolean muted, Boolean mutedWhenHidden, Si
 
     SiteSettings withMute(MuteRule rule, Boolean value) {
         return switch (rule) {
-            case ALWAYS -> new SiteSettings(zoomLevel, value, mutedWhenHidden, windowSize, mobile, sleepsAtOnce);
-            case WHILE_HIDDEN -> new SiteSettings(zoomLevel, muted, value, windowSize, mobile, sleepsAtOnce);
+            case ALWAYS -> new SiteSettings(zoomLevel, value, mutedWhenHidden, windowSize, mobile, sleepsAtOnce,
+                    returnsToStart);
+            case WHILE_HIDDEN -> new SiteSettings(zoomLevel, muted, value, windowSize, mobile, sleepsAtOnce,
+                    returnsToStart);
         };
     }
 
     @JsonIgnore
     boolean isEmpty() {
         return zoomLevel == null && muted == null && mutedWhenHidden == null && windowSize == null && mobile == null &&
-                sleepsAtOnce == null;
+                sleepsAtOnce == null && returnsToStart == null;
     }
 }
