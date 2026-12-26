@@ -43,6 +43,7 @@ final class WindowPointerInteraction {
         snapHint.hide();
     }
 
+    /** Moves the window by the area's empty space: controls inside the area keep the presses they handle. */
     public void installDragArea(Node area) {
         area.setCursor(Cursor.OPEN_HAND);
         area.setOnMousePressed(e -> {
@@ -92,21 +93,20 @@ final class WindowPointerInteraction {
             }
 
             boolean snap = moved && nearTop(e);
+            // Checked here and not on the click, which also arrives from buttons and tabs inside the area.
+            boolean doubleClick = !moved && e.getClickCount() == 2;
             cancel();
 
             if (snap) {
                 geometry.dockTo(geometry.monitor);
+            } else if (doubleClick) {
+                geometry.dock();
             } else {
                 geometry.ensureVisible();
                 geometry.persist();
             }
 
             e.consume();
-        });
-        area.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                geometry.dock();
-            }
         });
     }
 

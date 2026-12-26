@@ -79,7 +79,7 @@ final class SitesPopup extends Popup {
             hide();
             editor.edit(null);
         });
-        root.getChildren().addAll(heading, search, hint, list, add);
+        root.getChildren().addAll(heading, search, add, hint, list);
         getContent().add(root);
         search.textProperty().addListener((o, before, text) -> refresh());
         setOnShowing(e -> {

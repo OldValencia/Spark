@@ -87,6 +87,7 @@ public class SettingsWindow {
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("settings-scroll");
+        PanelWheelScroll.install(scroll);
 
         var root = new VBox(heading, scroll);
         root.getStyleClass().add("settings-surface");

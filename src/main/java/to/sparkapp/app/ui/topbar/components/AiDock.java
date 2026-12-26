@@ -44,8 +44,6 @@ public class AiDock extends StackPane {
 
     static final int ITEM_MARGIN = 6;
 
-    static final int MAX_DOCK_WIDTH = 500;
-
     @Getter
     private final HBox dockContainer;
     @Getter
@@ -111,14 +109,17 @@ public class AiDock extends StackPane {
         viewport.refreshArrowOpacity();
     }
 
-    public double desiredWidth() {
-        double total = dockItems.stream().mapToDouble(DockItemNode::getExpandedWidth).sum() +
-                Math.max(0, dockItems.size() - 1) * ITEM_MARGIN;
-        double budget = Math.min(MAX_DOCK_WIDTH,
-                dockItems.stream().limit(4).mapToDouble(DockItemNode::getExpandedWidth).sum() +
-                        Math.max(0, Math.min(4, dockItems.size()) - 1) * ITEM_MARGIN + 40);
+    /**
+     * Width that shows every tab without scrolling. JavaFX rounds each tab and gap to whole screen pixels, which adds
+     * up over many tabs at a fractional display scale.
+     */
+    public double desiredWidth(double outputScale) {
+        var tabs = dockItems.stream()
+                .mapToDouble(item -> Math.ceil(item.getExpandedWidth() * outputScale) / outputScale)
+                .sum();
+        var gap = Math.ceil(ITEM_MARGIN * outputScale) / outputScale;
 
-        return Math.min(total, budget);
+        return tabs + Math.max(0, dockItems.size() - 1) * gap;
     }
 
     public void reorder(String id, String target, boolean after) {
@@ -201,7 +202,6 @@ public class AiDock extends StackPane {
         var userIconsDir = new File(AppPaths.DATA_DIR, "icons");
 
         this.setAlignment(Pos.CENTER_LEFT);
-        this.setMaxWidth(MAX_DOCK_WIDTH);
         this.setMinWidth(0);
         this.setMinHeight(DOCK_HEIGHT);
         this.setPrefHeight(DOCK_HEIGHT);
