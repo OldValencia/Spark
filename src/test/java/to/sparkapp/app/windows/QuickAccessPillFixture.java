@@ -2,6 +2,7 @@ package to.sparkapp.app.windows;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import javafx.scene.Scene;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -46,6 +47,15 @@ final class QuickAccessPillFixture implements AutoCloseable {
         return (int) Window.getWindows().stream().filter(
                 window -> window instanceof Stage visible && visible.isShowing() &&
                         visible.getTitle().startsWith("Spark quick access ")).count();
+    }
+
+    Scene pillScene() {
+        return Window.getWindows().stream()
+                .filter(window -> window instanceof Stage visible && visible.isShowing() &&
+                        visible.getTitle().startsWith("Spark quick access "))
+                .findFirst()
+                .orElseThrow()
+                .getScene();
     }
 
     @Override

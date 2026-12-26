@@ -2,7 +2,6 @@ package to.sparkapp.app.ui.topbar.components;
 
 import static to.sparkapp.app.ui.topbar.components.AiDock.DOCK_HEIGHT;
 import static to.sparkapp.app.ui.topbar.components.AiDock.ITEM_MARGIN;
-import static to.sparkapp.app.ui.topbar.components.AiDock.MAX_DOCK_WIDTH;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -34,7 +33,7 @@ final class AiDockViewport extends StackPane {
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setFitToHeight(true);
         scrollPane.setPannable(false);
-        scrollPane.setMaxWidth(MAX_DOCK_WIDTH);
+        scrollPane.setMaxWidth(Double.MAX_VALUE);
         scrollPane.setMinWidth(0);
         scrollPane.setMinHeight(DOCK_HEIGHT);
         scrollPane.setPrefHeight(DOCK_HEIGHT);

@@ -29,12 +29,10 @@ svg('hero.svg', 1200, 300, 'Spark — your favorite websites, one shortcut away'
   ${text(64, 270, 'Windows desktop app · your websites, your accounts', 14, colors.muted)}
   `);
 
-const grid = `<g fill="none" stroke="#c3c3cc" stroke-width="1.7">
-  <rect x="537" y="243" width="7" height="7" rx="1.5"/><rect x="550" y="243" width="7" height="7" rx="1.5"/>
-  <rect x="537" y="256" width="7" height="7" rx="1.5"/><rect x="550" y="256" width="7" height="7" rx="1.5"/></g>`;
+const plus = `<path d="M547 243V261M538 252H556" fill="none" stroke="#c3c3cc" stroke-width="1.7" stroke-linecap="round"/>`;
 const arrow = path => `<path d="${path}" fill="none" stroke="#b19470" stroke-width="1.5" stroke-linecap="round" marker-end="url(#arrow)"/>`;
 svg('tour.svg', 1200, 440, 'A guide to the Spark header',
-  'The mascot points out site tabs, the All sites grid, the drag handle, window size, options with settings and extensions, and hide controls. This is an illustration of the shell.', `
+  'The mascot points out site tabs, the All sites plus button, the drag handle, window size, options with settings and extensions, and hide controls. This is an illustration of the shell.', `
   <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0 0L6 3.5L0 7" fill="none" stroke="#b19470" stroke-width="1.2"/></marker></defs>
   <rect width="1200" height="440" rx="24" fill="${colors.background}"/>
   ${mascot(56, 20, 2.2, 'curious')}
@@ -55,7 +53,7 @@ svg('tour.svg', 1200, 440, 'A guide to the Spark header',
   ${text(304, 257, 'Claude', 15)}
   <circle cx="407" cy="252" r="4" fill="#c3c3cc"/>
   ${text(420, 257, 'Notes', 15)}
-  ${grid}
+  ${plus}
   <path d="M770 252H796" stroke="#6c6d76" stroke-width="4" stroke-linecap="round"/>
   <g fill="none" stroke="#c3c3cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <rect x="970" y="235" width="34" height="34" rx="8" stroke="#494a53"/>
@@ -80,7 +78,7 @@ svg('tour.svg', 1200, 440, 'A guide to the Spark header',
 // Small line icons on a 24-unit grid, shown on a badge beside the mascot.
 const icons = {
   play: '<path d="M9 7L17 12L9 17Z"/>',
-  grid: '<rect x="5" y="5" width="5.5" height="5.5" rx="1"/><rect x="13.5" y="5" width="5.5" height="5.5" rx="1"/><rect x="5" y="13.5" width="5.5" height="5.5" rx="1"/><rect x="13.5" y="13.5" width="5.5" height="5.5" rx="1"/>',
+  plus: '<path d="M12 5V19M5 12H19"/>',
   menu: '<path d="M6 7H18M6 12H18M6 17H13"/>',
   resize: '<path d="M5 10V5H10M19 14V19H14M5 5L10 10M19 19L14 14"/>',
   back: '<path d="M7 7L17 17M17 7L7 17"/>',
@@ -102,7 +100,7 @@ function badge(icon) {
 // One card opens each part of the README: the mascot's pose, one line of its own, and a short hint.
 const cards = [
   ['watch', 'Grab a seat.', 'A minute of Spark at work.', 'No sound, and nobody is signed in.', 'curious', 'play'],
-  ['sites', 'Pick your regulars.', 'AI, notes, a translator, a wiki.', 'Ctrl + Shift + L finds one by name.', 'curious', 'grid'],
+  ['sites', 'Pick your regulars.', 'AI, notes, a translator, a wiki.', 'Ctrl + Shift + L finds one by name.', 'curious', 'plus'],
   ['tab-menu', 'Every tab has a menu.', 'Right-click a tab, or press the menu key.', 'Even for a site that is not on screen.', 'curious', 'menu'],
   ['window', 'Make some room.', 'Dock it, float it, pin it.', 'Each site can keep a size of its own.', 'normal', 'resize'],
   ['off-site', "Wandered off? I'll get you back.", 'A bar shows which website you are on.', '✕ goes back, + keeps the page as a site.', 'curious', 'back'],

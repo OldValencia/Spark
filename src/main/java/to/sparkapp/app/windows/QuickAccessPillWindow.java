@@ -11,6 +11,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.image.Image;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -28,6 +29,11 @@ final class QuickAccessPillWindow {
     private final Runnable scheduleDismissal;
     private final Timeline pillAnimation = new Timeline();
     private Stage pill;
+    /**
+     * The part that slides in and out. It must not be the scene's root: at a fractional display scale Windows rounds
+     * the window's size, and JavaFX then resizes a root moved up by its height to twice that height.
+     */
+    private Button button;
     private boolean pillPreview;
     private boolean pillHiding;
 
@@ -60,7 +66,8 @@ final class QuickAccessPillWindow {
             pill.setAlwaysOnTop(true);
             pill.setTitle("Spark quick access " + UUID.randomUUID());
 
-            var button = new Button("Spark");
+            button = new Button("Spark");
+            button.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
             button.setAccessibleText("Open Spark");
             button.setStyle("-fx-background-color:#25262a;-fx-text-fill:#dedee5;-fx-background-radius:0 0" +
                     " 10 10;-fx-padding:4 22;-fx-font-size:11;-fx-cursor:hand;");
@@ -80,7 +87,7 @@ final class QuickAccessPillWindow {
                     scheduleDismissal.run();
                 }
             });
-            pill.setScene(new Scene(button, 100, 26, Color.TRANSPARENT));
+            pill.setScene(new Scene(transparentRoot(button), 100, 26, Color.TRANSPARENT));
         }
 
         pill.setX(monitor.get().getMinX() + (monitor.get().getWidth() - 100) / 2);
@@ -90,12 +97,11 @@ final class QuickAccessPillWindow {
         pillPreview = preview;
         pillHiding = false;
 
-        var root = pill.getScene().getRoot();
         long foreground = NativeWindowUtils.foregroundWindow();
 
         if (!pill.isShowing()) {
-            root.setTranslateY(preview ? -26 : 0);
-            root.setOpacity(preview ? 0 : 1);
+            button.setTranslateY(preview ? -26 : 0);
+            button.setOpacity(preview ? 0 : 1);
             pill.show();
             NativeWindowUtils.makeNonActivatingToolWindow(pill.getTitle());
             NativeWindowUtils.restoreForeground(foreground);
@@ -103,24 +109,30 @@ final class QuickAccessPillWindow {
 
         if (!preview) {
             pillAnimation.stop();
-            root.setTranslateY(0);
-            root.setOpacity(1);
+            button.setTranslateY(0);
+            button.setOpacity(1);
         } else if (animate) {
             animate(true);
         }
+    }
+
+    private static StackPane transparentRoot(Button content) {
+        var root = new StackPane(content);
+        root.setStyle("-fx-background-color:transparent;");
+
+        return root;
     }
 
     void animate(boolean show) {
         pillAnimation.stop();
         pillHiding = !show;
 
-        var root = pill.getScene().getRoot();
         double offset = show ? 0 : -26;
         double opacity = show ? 1 : 0;
 
         if (preferences.isReducedMotion()) {
-            root.setTranslateY(offset);
-            root.setOpacity(opacity);
+            button.setTranslateY(offset);
+            button.setOpacity(opacity);
 
             if (!show) {
                 pill.hide();
@@ -132,8 +144,8 @@ final class QuickAccessPillWindow {
         }
 
         pillAnimation.getKeyFrames().setAll(new KeyFrame(Duration.millis(150),
-                new KeyValue(root.translateYProperty(), offset, Interpolator.EASE_OUT),
-                new KeyValue(root.opacityProperty(), opacity, Interpolator.EASE_OUT)));
+                new KeyValue(button.translateYProperty(), offset, Interpolator.EASE_OUT),
+                new KeyValue(button.opacityProperty(), opacity, Interpolator.EASE_OUT)));
         pillAnimation.setOnFinished(e -> {
             if (!show) {
                 pill.hide();

@@ -1,5 +1,6 @@
 package to.sparkapp.app.windows;
 
+import javafx.scene.control.Button;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -204,5 +205,33 @@ class QuickAccessPillTest {
             }
             return null;
         });
+    }
+
+    /** A height of 26 is no whole number of pixels at 125% or 225%, so there the native window resizes the scene. */
+    @Test
+    void previewKeepsItsTextInsideThePill() throws Exception {
+        var fixture = JavaFxTestRuntime.call(() -> new QuickAccessPillFixture(true, false));
+
+        try {
+            JavaFxTestRuntime.call(() -> {
+                fixture.pill.handleHiddenPointer(fixture.centerX(), fixture.edgeY(),
+                        fixture.approach(100, 150_000_000));
+
+                var scene = fixture.pillScene();
+                var button = (Button) scene.lookup(".button");
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+
+                assertEquals(scene.getHeight(), button.getHeight(), 0.5, "The pill fills its window");
+
+                return null;
+            });
+        } finally {
+            JavaFxTestRuntime.call(() -> {
+                fixture.close();
+
+                return null;
+            });
+        }
     }
 }

@@ -10,7 +10,7 @@
       <ellipse cx="26" cy="25" rx="2.6" ry="5"/></g></g>
     <circle cx="116" cy="122" r="17" fill="#25262a" stroke="#b19470" stroke-opacity=".8"/>
     <g transform="translate(105.2 111.2) scale(.9)" fill="none" stroke="#dfb584" stroke-width="1.9"
-      stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="5.5" height="5.5" rx="1"/><rect x="13.5" y="5" width="5.5" height="5.5" rx="1"/><rect x="5" y="13.5" width="5.5" height="5.5" rx="1"/><rect x="13.5" y="13.5" width="5.5" height="5.5" rx="1"/></g>
+      stroke-linecap="round" stroke-linejoin="round"><path d="M12 5V19M5 12H19"/></g>
     <text x="150" y="58" font-size="24" fill="#f2eadc" font-weight="600">Pick your regulars.</text>
     <text x="150" y="91" font-size="16" fill="#b3b1b9" >AI, notes, a translator, a wiki.</text>
     <text x="150" y="116" font-size="16" fill="#b3b1b9" >Ctrl + Shift + L finds one by name.</text>

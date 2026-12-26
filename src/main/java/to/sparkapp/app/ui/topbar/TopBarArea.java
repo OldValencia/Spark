@@ -25,6 +25,9 @@ public class TopBarArea extends HBox {
     public static final int HEIGHT = 52;
     /** Room the bar keeps for the mascot, buttons and drag handle next to the tabs. */
     private static final double RESERVED_WIDTH = 250;
+    /** Extra room for the drag handle, taken only from the part of the window wider than the given width. */
+    private static final double EXTRA_DRAG_WIDTH = 40;
+    private static final double EXTRA_DRAG_FROM = 760;
     /** The mascot's width and its gap to the tabs. */
     private static final double MASCOT_WIDTH = 46;
     @Getter
@@ -62,10 +65,10 @@ public class TopBarArea extends HBox {
         dock = new AiDock(configuration.getConfigurations(), browser, preferences, browser.getActiveSiteId());
         dock.setOnSiteSelected(() -> mascot.react(MascotReaction.SITE_SWITCH));
 
-        double dockBudget = dock.desiredWidth();
         dock.prefWidthProperty().bind(Bindings.createDoubleBinding(
-                () -> Math.max(36, Math.min(dockBudget, frame.getWidth() - reservedWidth())),
-                frame.widthProperty(), mascot.managedProperty()));
+                () -> Math.max(36, Math.min(dock.desiredWidth(frame.getOutputScaleX()),
+                        frame.getWidth() - reservedWidth(frame.getWidth()))),
+                frame.widthProperty(), frame.outputScaleXProperty(), mascot.managedProperty()));
         dock.maxWidthProperty().bind(dock.prefWidthProperty());
         dock.minWidthProperty().bind(dock.prefWidthProperty());
         sites = new SitesPopup(frame, dock, configuration, preferences, onSitesChanged);
@@ -82,9 +85,9 @@ public class TopBarArea extends HBox {
         });
         dock.setOnSoundChanged(mascot::setListening);
 
-        var allSites = button("squares-2x2", "All sites");
+        var allSites = button("plus", "All sites");
         sitesButton = allSites;
-        allSites.setTooltip(ShellTooltip.create("All sites · Ctrl+Shift+L"));
+        allSites.setTooltip(ShellTooltip.create("Add or find a site · Ctrl+Shift+L"));
         allSites.setOnAction(e -> openSiteList());
 
         var mark = new Region();
@@ -129,8 +132,10 @@ public class TopBarArea extends HBox {
         return dock.getSelectedSite();
     }
 
-    private double reservedWidth() {
-        return mascot.isManaged() ? RESERVED_WIDTH : RESERVED_WIDTH - MASCOT_WIDTH;
+    private double reservedWidth(double windowWidth) {
+        var controls = mascot.isManaged() ? RESERVED_WIDTH : RESERVED_WIDTH - MASCOT_WIDTH;
+
+        return controls + Math.clamp(windowWidth - EXTRA_DRAG_FROM, 0, EXTRA_DRAG_WIDTH);
     }
 
     /** Opens the list of all sites with its search field ready, or closes it when it is open. */

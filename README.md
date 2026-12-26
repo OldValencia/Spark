@@ -31,7 +31,7 @@ Open it, switch sites, find one by name, open a tab's menu, wander off to anothe
 ## A quick tour
 
 <p align="center">
-  <a href="docs/readme/tour.svg"><img src="docs/readme/tour.svg" alt="Illustrated guide: site tabs on the left, All sites in the grid, a central drag handle, then window size, options and hide" width="1200"></a>
+  <a href="docs/readme/tour.svg"><img src="docs/readme/tour.svg" alt="Illustrated guide: site tabs on the left, All sites under the plus, a central drag handle, then window size, options and hide" width="1200"></a>
 </p>
 
 Meet **Sparky**, Spark's mascot. Sparky blinks, follows your pointer, and glances around when you leave it be. It turns its gears while a page loads, looks sad when a page can't load, and beams when a slow or broken page finally arrives. It cheers a new site and waves goodbye to a removed one, gasps when a site whisks you off to another website or a file is carried in, sways along while a site plays sound, and goes "shh" when you mute one. After a while untouched, it dozes off.
@@ -43,14 +43,14 @@ Click Sparky for a hello, but not too many times in a row. **General → Reduce 
 ## Your sites
 
 <p align="center">
-  <img src="docs/readme/guide-sites.svg" alt="Sparky points you to the grid for adding and organizing sites" width="600">
+  <img src="docs/readme/guide-sites.svg" alt="Sparky points you to the plus for adding and organizing sites" width="600">
 </p>
 
 <p align="center">
   <a href="docs/screenshots/sites.png"><img src="docs/screenshots/sites.png" alt="Spark's searchable site list with edit buttons and reorder grips" width="760"></a>
 </p>
 
-**Open the grid → Add any website.** Give it a name and a full `https://` address: AI services, notes, documentation, a translator — whatever you actually use. Search the list, edit with the pencil, or drag a grip to reorder; tabs can be dragged too.
+**Open the plus → Add any website.** Give it a name and a full `https://` address: AI services, notes, documentation, a translator — whatever you actually use. Search the list, edit with the pencil, or drag a grip to reorder; tabs can be dragged too.
 
 **Ctrl + Shift + L** opens the list with its search ready, even while you're typing in a page. Switch with **Ctrl + 1…8**, or **Ctrl + Tab**.
 
