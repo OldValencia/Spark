@@ -6,18 +6,14 @@ import ch.qos.logback.core.joran.spi.JoranException;
 import to.sparkapp.app.config.AppPaths;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.text.SimpleDateFormat;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.Date;
 
+@Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class LogSetup {
-
-    private static final int MAX_LOG_FILES = 3;
 
     public static void init() {
         var logsDirPath = new File(AppPaths.DATA_DIR, "logs").getAbsolutePath();
@@ -26,16 +22,12 @@ public class LogSetup {
         if (!logsDir.exists()) {
             logsDir.mkdirs();
         }
-        cleanOldLogs(logsDir);
 
-        var timestamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(new Date());
-        var logFileName = "app-" + timestamp;
-
-        System.setProperty("log.name", logFileName);
         System.setProperty("log.dir", logsDirPath);
 
         reloadLogbackConfig();
-        System.out.println("Logs initialized at: " + new File(logsDir, logFileName + ".log").getAbsolutePath());
+        deleteLogsOfOlderVersions(logsDir);
+        log.info("Spark {} started; logs are in {}", SystemUtils.VERSION, AppPaths.displayDir());
     }
 
     private static void reloadLogbackConfig() {
@@ -55,16 +47,17 @@ public class LogSetup {
         }
     }
 
-    private static void cleanOldLogs(File dir) {
-        File[] files = dir.listFiles((d, name) -> name.startsWith("app-") && name.endsWith(".log"));
+    /** Spark 0.4.0 and older wrote a file for each start; nothing else would remove the last of them. */
+    private static void deleteLogsOfOlderVersions(File directory) {
+        var files = directory.listFiles((folder, name) -> name.startsWith("app-") && name.endsWith(".log"));
 
-        if (files != null && files.length >= MAX_LOG_FILES) {
-            Arrays.sort(files, Comparator.comparingLong(File::lastModified));
-            int filesToDelete = files.length - (MAX_LOG_FILES - 1);
-            for (int i = 0; i < filesToDelete; i++) {
-                if (files[i].delete()) {
-                    System.out.println("Deleted old log: " + files[i].getName());
-                }
+        if (files == null) {
+            return;
+        }
+
+        for (var file : files) {
+            if (!file.delete()) {
+                log.warn("Could not delete the old log {}", file.getName());
             }
         }
     }
