@@ -5,6 +5,8 @@ import javafx.application.Platform;
 import javafx.util.Duration;
 import to.sparkapp.app.config.AiConfiguration;
 import to.sparkapp.app.config.AppPreferences;
+import to.sparkapp.app.config.SettingsImport;
+import to.sparkapp.app.utils.AfterExit;
 import to.sparkapp.app.utils.LogSetup;
 import to.sparkapp.app.utils.SingleInstanceLock;
 import to.sparkapp.app.windows.MainWindow;
@@ -35,10 +37,16 @@ public class SparkApplication extends Application {
             return;
         }
 
-        Runtime.getRuntime().addShutdownHook(new Thread(SingleInstanceLock::release));
+        Runtime.getRuntime().addShutdownHook(new Thread(SparkApplication::handOver));
         Thread.setDefaultUncaughtExceptionHandler(new GlobalExceptionHandler());
         setupCookies();
         launch(args);
+    }
+
+    /** Lets another Spark take over, or starts the program that waited for this one to quit. */
+    private static void handOver() {
+        SingleInstanceLock.release();
+        AfterExit.run();
     }
 
     @Override
@@ -46,6 +54,8 @@ public class SparkApplication extends Application {
         MainWindow mainWindow = null;
 
         try {
+            SettingsImport.applyPending();
+
             var appPreferences = new AppPreferences();
             var aiConfiguration = new AiConfiguration(appPreferences);
             mainWindow = new MainWindow(aiConfiguration, appPreferences);

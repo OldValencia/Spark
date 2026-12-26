@@ -48,14 +48,14 @@ class SettingsExportTest {
         assertFalse(entries.get("app-config.json").contains("private"));
 
         var readme = entries.get("README.txt");
-        assertTrue(readme.contains(SettingsExport.restoreFolder()));
-        assertTrue(readme.contains("Exit Spark"));
+        assertTrue(readme.contains(AppPaths.displayDir()));
+        assertTrue(readme.contains("Import"));
     }
 
     @Test
     void restoreFolderFitsAnotherUsersPc() {
         if (SystemUtils.isWindows() && System.getProperty("spark.dataDir") == null) {
-            assertEquals("%USERPROFILE%\\Documents\\OldValencia\\Spark", SettingsExport.restoreFolder());
+            assertEquals("%USERPROFILE%\\Documents\\OldValencia\\Spark", AppPaths.displayDir());
         }
     }
 

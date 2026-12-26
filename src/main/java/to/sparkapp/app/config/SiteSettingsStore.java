@@ -88,6 +88,16 @@ final class SiteSettingsStore {
         changed.run();
     }
 
+    boolean isReturningToStart(String siteId) {
+        return Boolean.TRUE.equals(find(siteId).returnsToStart());
+    }
+
+    /** Keeping the page is the default, so it is not stored. */
+    void setReturningToStart(String siteId, boolean returning) {
+        put(siteId, find(siteId).withReturnsToStart(returning ? true : null));
+        changed.run();
+    }
+
     void prune(List<AiConfig> sites) {
         if (config.siteSettings == null) {
             return;

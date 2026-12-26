@@ -89,6 +89,18 @@ public class WebviewNavigator {
         navigate(getCurrentUrl());
     }
 
+    boolean isOnStartPage() {
+        return configBaseUrl == null || withoutTrailingSlash(configBaseUrl).equals(withoutTrailingSlash(pageUrl));
+    }
+
+    void openStartPage() {
+        navigate(configBaseUrl);
+    }
+
+    private static String withoutTrailingSlash(String url) {
+        return url != null && url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
     void navigate(String url) {
         if (!UrlUtils.isWebUrl(url)) {
             return;

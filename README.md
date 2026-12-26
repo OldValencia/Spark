@@ -70,6 +70,7 @@ Right-click a tab, or press the keyboard's menu key. It works on any tab, not on
 - **Mobile version** shows the layout the site gives a phone: handy for Instagram, X or YouTube in a tall, narrow window.
 - **Copy link** and **Open in browser** for the page you're on.
 - **Mute site**, always or only while Spark is hidden.
+- **Reset after an hour** takes the tab back to the site's start page once it has been out of sight that long, for a fresh AI chat each time. Off by default; a page with text in a field or sound playing stays.
 - **Move left / right**, and **Edit site…**
 - **Clear site data…** signs you out of that one site; the others stay signed in.
 
@@ -231,10 +232,10 @@ Settings on Windows live here:
 ├── *.json.bak          Previous readable configuration files
 ├── icons\              Site icons
 ├── extensions\         Imported extensions (one folder each)
-└── logs\               Application logs
+└── logs\               Application logs, 50 MB at most
 ```
 
-**Settings → Backup → Export…** saves your sites, their icons and preferences to a ZIP file for another PC; see [moving Spark to another PC](docs/troubleshooting.md#moving-spark-to-another-pc).
+**Settings → Backup → Export…** saves your sites, their icons and preferences to a ZIP file, and **Import…** brings them back on this or another PC; see [moving Spark to another PC](docs/troubleshooting.md#moving-spark-to-another-pc).
 
 **Clear site data…** in a tab's menu clears that site's cookies and storage after confirmation; the other sites stay signed in. **Settings → Browser → Clear site data** clears cookies and website storage across Spark's whole browser profile. Both sign you out and reload the pages they clear, so finish or copy any unsent text first.
 

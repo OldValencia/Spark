@@ -39,7 +39,7 @@ class ExtensionManagementTest {
         var manager = new ExtensionManager();
         browser.init("about:blank", 0, 0, 0, 600, 400);
         try {
-            var original = browser.installExtension(directory).get(25, TimeUnit.SECONDS);
+            var original = browser.getExtensions().install(directory).get(25, TimeUnit.SECONDS);
             store.put(directory, new ExtensionStore.Saved(original.id(), ExtensionFingerprint.of(directory), true));
             var entered = new CountDownLatch(1);
             var release = new CountDownLatch(1);
@@ -99,7 +99,7 @@ class ExtensionManagementTest {
         var manager = new ExtensionManager();
         browser.init("about:blank", 0, 0, 0, 600, 400);
         try {
-            var builtIn = browser.listExtensions().get(25, TimeUnit.SECONDS);
+            var builtIn = browser.getExtensions().list().get(25, TimeUnit.SECONDS);
             var entries = manager.refresh(browser).get(25, TimeUnit.SECONDS);
             var id = entries.stream().filter(item -> item.manifest().directory().equals(directory))
                     .findFirst().orElseThrow().id();
@@ -112,7 +112,7 @@ class ExtensionManagementTest {
             }
             manager.refresh(browser).get(25, TimeUnit.SECONDS);
 
-            var remaining = browser.listExtensions().get(25, TimeUnit.SECONDS);
+            var remaining = browser.getExtensions().list().get(25, TimeUnit.SECONDS);
             assertTrue(remaining.stream().noneMatch(item -> item.id().equals(id)), "A deleted folder must unload its extension");
             for (var component : builtIn) {
                 assertTrue(remaining.stream().anyMatch(item -> item.id().equals(component.id())),

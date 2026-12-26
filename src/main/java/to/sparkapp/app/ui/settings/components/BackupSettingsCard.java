@@ -8,22 +8,29 @@ import javafx.stage.FileChooser;
 import lombok.extern.slf4j.Slf4j;
 import to.sparkapp.app.config.AppPreferences;
 import to.sparkapp.app.config.SettingsExport;
+import to.sparkapp.app.config.SettingsImport;
 import to.sparkapp.app.ui.dialogs.ShellMessageDialog;
+import to.sparkapp.app.utils.AfterExit;
 import to.sparkapp.app.utils.SystemUtils;
 
 /**
- * "Export settings": saves the sites and preferences to a ZIP file and explains where to copy it.
+ * Saves the sites and preferences to a ZIP file, and brings them back from one.
  */
 @Slf4j
 public final class BackupSettingsCard extends SettingsCard {
-    private static final String TITLE = "Export settings";
+    private static final String EXPORT_TITLE = "Export settings";
+    private static final String IMPORT_TITLE = "Import settings";
 
     private final AppPreferences preferences;
+    private final Runnable quit;
 
-    public BackupSettingsCard(AppPreferences preferences) {
+    public BackupSettingsCard(AppPreferences preferences, Runnable quit) {
         this.preferences = preferences;
-        var button = new AnimatedSettingsButton("Export…", this::export);
-        addRow(new SettingsRow(TITLE, "Save your sites and preferences to a ZIP file", button));
+        this.quit = quit;
+        addRow(new SettingsRow(EXPORT_TITLE, "Save your sites and preferences to a ZIP file",
+                new AnimatedSettingsButton("Export…", this::export)));
+        addRow(new SettingsRow(IMPORT_TITLE, "Replace your sites and preferences with those from a ZIP file",
+                new AnimatedSettingsButton("Import…", this::importSettings)));
     }
 
     private void export() {
@@ -44,10 +51,56 @@ public final class BackupSettingsCard extends SettingsCard {
         }
     }
 
+    private void importSettings() {
+        var archive = chooser(IMPORT_TITLE).showOpenDialog(getScene().getWindow());
+
+        if (archive == null) {
+            return;
+        }
+
+        try {
+            new SettingsImport().prepare(archive.toPath());
+            showImported();
+        } catch (IOException | RuntimeException failure) {
+            log.error("Could not import settings", failure);
+            showImportFailure();
+        }
+    }
+
+    private void showImported() {
+        var dialog = new ShellMessageDialog(getScene().getWindow(), "Settings are ready", "Later")
+                .text("The imported sites and preferences replace yours when Spark starts again.")
+                .hint("Finish or copy any unsent text before that.");
+
+        if (AfterExit.canRestartSpark()) {
+            dialog.confirm("Restart Spark", () -> {
+                AfterExit.restartSpark();
+                quit.run();
+            });
+        } else {
+            dialog.confirm("Quit Spark", quit);
+        }
+
+        dialog.show();
+    }
+
+    private void showImportFailure() {
+        new ShellMessageDialog(getScene().getWindow(), "Settings could not be imported", "OK")
+                .text("Choose a ZIP file that Spark exported. A file from a newer Spark needs that version. " +
+                        "The application log has the details.")
+                .show();
+    }
+
     private File chooseTarget() {
-        var chooser = new FileChooser();
-        chooser.setTitle(TITLE);
+        var chooser = chooser(EXPORT_TITLE);
         chooser.setInitialFileName(SettingsExport.suggestedFileName());
+
+        return chooser.showSaveDialog(getScene().getWindow());
+    }
+
+    private static FileChooser chooser(String title) {
+        var chooser = new FileChooser();
+        chooser.setTitle(title);
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("ZIP archive", "*.zip"));
 
         var downloads = new File(System.getProperty("user.home"), "Downloads");
@@ -56,15 +109,13 @@ public final class BackupSettingsCard extends SettingsCard {
             chooser.setInitialDirectory(downloads);
         }
 
-        return chooser.showSaveDialog(getScene().getWindow());
+        return chooser;
     }
 
     private void showExported(File target) {
         new ShellMessageDialog(getScene().getWindow(), "Settings exported", "Done")
                 .hint(target.getName() + " in " + target.getParent())
-                .text("To use them on this or another PC, quit Spark and copy the files from the archive into:")
-                .copyable(SettingsExport.restoreFolder())
-                .hint("The same steps are in README.txt inside the archive.")
+                .text("To use them on this or another PC, choose Import in Settings → Backup there.")
                 .action("Show file", () -> showInFolder(target))
                 .show();
     }

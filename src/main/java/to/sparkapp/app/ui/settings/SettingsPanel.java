@@ -2,7 +2,6 @@ package to.sparkapp.app.ui.settings;
 
 import java.util.function.Consumer;
 
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
@@ -23,7 +22,6 @@ import to.sparkapp.app.ui.settings.components.SettingsRow;
 import to.sparkapp.app.ui.settings.components.SettingsSection;
 import to.sparkapp.app.ui.settings.components.SettingsToggleRow;
 import to.sparkapp.app.utils.GlobalHotkeyManager;
-import to.sparkapp.app.utils.UpdateChecker;
 
 @Slf4j
 public class SettingsPanel extends VBox {
@@ -50,6 +48,9 @@ public class SettingsPanel extends VBox {
     private Runnable onAppearanceChanged;
     @Setter
     private Runnable onShowTutorial;
+    /** Quits Spark, for imported settings that take effect at the next start. */
+    @Setter
+    private Runnable onQuit;
 
     private final AppPreferences appPreferences;
     private final GlobalHotkeyManager hotkeyManager;
@@ -60,18 +61,6 @@ public class SettingsPanel extends VBox {
 
         initLayout();
         buildUI();
-
-        if (appPreferences.isCheckUpdatesOnStartupEnabled()) {
-            Platform.runLater(() -> {
-                var scene = this.getScene();
-
-                if (scene != null) {
-                    UpdateChecker.check(scene.getWindow());
-                } else {
-                    UpdateChecker.check(null);
-                }
-            });
-        }
     }
 
     private void initLayout() {
@@ -99,7 +88,7 @@ public class SettingsPanel extends VBox {
         buildBrowserSection();
         addStrut(SECTION_GAP);
 
-        addSection("Backup", new BackupSettingsCard(appPreferences));
+        addSection("Backup", new BackupSettingsCard(appPreferences, this::quit));
         addStrut(SECTION_GAP);
 
         buildHelpSection();
@@ -121,6 +110,12 @@ public class SettingsPanel extends VBox {
     private void appearanceChanged() {
         if (onAppearanceChanged != null) {
             onAppearanceChanged.run();
+        }
+    }
+
+    private void quit() {
+        if (onQuit != null) {
+            onQuit.run();
         }
     }
 

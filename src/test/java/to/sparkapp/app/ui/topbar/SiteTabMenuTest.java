@@ -99,6 +99,15 @@ class SiteTabMenuTest {
 
                 assertTrue(fixture.preferences.isSiteAwakeInBackground("three"));
 
+                fixture.settingRow("Reset after an hour").fire();
+
+                assertTrue(fixture.preferences.isSiteReturningToStart("three"));
+                assertFalse(fixture.preferences.isSiteReturningToStart("one"), "A site keeps its page by default");
+
+                fixture.settingRow("Reset after an hour").fire();
+
+                assertFalse(fixture.preferences.isSiteReturningToStart("three"));
+
                 fixture.row("Move left").fire();
 
                 assertFalse(fixture.preferences.isSiteMuted("three", MuteRule.ALWAYS));

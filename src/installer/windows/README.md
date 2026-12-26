@@ -1,4 +1,13 @@
-# Windows installer artwork
+# Windows installer
+
+`prepareInstallerResources` in `build.gradle` changes the JDK's `main.wxs` before jpackage uses it:
+
+- the artwork below replaces the WiX bitmaps;
+- another build of the same version replaces the installed one;
+- Spark is closed before its files are replaced, as Windows cannot replace a running program. This step uses
+  `WixQuietExec` from WiX 3; WiX 4 and newer name it differently.
+
+## Artwork
 
 - `banner.bmp` (493 × 58): the top strip of the inner installer pages.
 - `dialog.bmp` (493 × 312): the welcome and finish pages.

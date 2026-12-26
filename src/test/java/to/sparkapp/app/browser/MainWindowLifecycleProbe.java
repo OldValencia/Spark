@@ -86,10 +86,8 @@ public final class MainWindowLifecycleProbe {
             throw new AssertionError("Fixture did not load");
         }
 
-        var shutdown = MainWindow.class.getDeclaredMethod("performShutdown");
-        shutdown.setAccessible(true);
         fx(() -> {
-            shutdown.invoke(window);
+            window.quit();
 
             return null;
         });
