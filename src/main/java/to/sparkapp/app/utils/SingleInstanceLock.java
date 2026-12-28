@@ -7,6 +7,7 @@ import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.StandardOpenOption;
 
+import javafx.application.Platform;
 import lombok.extern.slf4j.Slf4j;
 import to.sparkapp.app.config.AppPaths;
 
@@ -15,12 +16,23 @@ public class SingleInstanceLock {
 
     private static final File PORT_FILE = new File(AppPaths.DATA_DIR, "lock.port");
 
-    private static final InstanceActivation activation = new InstanceActivation(PORT_FILE);
+    private static final InstanceActivation activation = new InstanceActivation(PORT_FILE, Platform::runLater);
     private static FileChannel lockChannel;
     private static FileLock processLock;
 
     public static void setOnActivate(Runnable callback) {
         activation.setOnActivate(callback);
+    }
+
+    public static void setOnQuit(Runnable callback) {
+        activation.setOnQuit(callback);
+    }
+
+    /** Asks the running Spark to quit, as the tray menu does. Returns whether there was one to ask. */
+    public static boolean askRunningToQuit() {
+        var port = activation.readPort();
+
+        return port > 0 && activation.askToQuit(port);
     }
 
     public static synchronized boolean tryAcquire() {
