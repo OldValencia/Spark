@@ -309,7 +309,7 @@ def installerResources = layout.buildDirectory.dir('installer-resources')
 
 tasks.register('prepareInstallerResources') {
     group = 'distribution'
-    description = 'Writes the WiX source for the artwork, for closing Spark and for installing over the same version.'
+    description = 'Writes the WiX source for the artwork, the default folder, closing Spark and reinstalling a version.'
     onlyIf { isWindows }
     inputs.files(installerArt.file('banner.bmp'), installerArt.file('dialog.bmp'))
     inputs.property('jdk', Runtime.version().toString())
@@ -345,8 +345,12 @@ tasks.register('prepareInstallerResources') {
         def closeSpark = '&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile ' +
                 '-NonInteractive -Command &quot;Get-Process Spark -ErrorAction SilentlyContinue | ' +
                 'Where-Object Company -eq OldValencia | Stop-Process -Force -PassThru | Wait-Process -Timeout 10&quot;'
+        // Windows keeps programs of one user in AppData\Local\Programs. jpackage's --install-dir cannot name a folder
+        // inside another one there: WiX then stops with ICE64. The condition keeps a folder the user has chosen.
+        def installFolder = '[LocalAppDataFolder]Programs\\Spark\\'
         def directoryAnchor = '<Directory Id="TARGETDIR" Name="SourceDir"/>'
         replaceInSource(directoryAnchor, """$directoryAnchor
+    <SetDirectory Id="INSTALLDIR" Value="$installFolder" Sequence="first">NOT INSTALLDIR AND NOT Installed</SetDirectory>
     <CustomAction Id="SetCloseSpark" Property="WixQuietExecCmdLine" Value="$closeSpark"/>
     <CustomAction Id="CloseSpark" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="ignore"/>""")
         def removeAnchor = '<RemoveExistingProducts Before="CostInitialize"/>'
