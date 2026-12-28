@@ -41,5 +41,8 @@ latest GitHub release with its own version to offer updates.
 - To keep the number, add a suffix to **both**: `app.version=0.3.9-fix-installer` and the tag `0.3.9-fix-installer`. Everyone
   on `0.3.9` is offered the fix once. If only the tag has the suffix, the repaired build still calls itself `0.3.9` and
   offers the same update at every start.
-- Attach the Windows installer to the release as an `.exe`, or as a ZIP with "windows" in its name that holds one `.exe`.
-  Spark downloads that file and checks it against the checksum GitHub publishes.
+- Attach one file to the release: `Spark-<version>.exe` from `build/installer`, built on the author's computer. The build signs
+  it, and Spark installs no other. `py tools/installer.py release` builds it and prepares a draft of the release.
+  What CI builds is named `-unsigned`: it is for trying only.
+- The signing key is `~/.spark/release-key`; its public half, `src/main/resources/release-key.pub`, is built into Spark. Keep a
+  copy of the private one off the computer and show it to nobody. Without it, installed Sparks take no more updates.

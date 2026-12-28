@@ -214,7 +214,7 @@ tasks.register('readmeCapture', JavaExec) {
 
 // Packaging. Windows builds an application image first, trains its AOT cache inside that image
 // (same runtime, classpath and JVM options as the installed launcher), then wraps it in an
-// installer. Other platforms still package in one jpackage step without a cache.
+// installer (gradle/windows-setup.gradle). Other platforms still package in one jpackage step without a cache.
 def jpackageTool = "${System.getProperty('java.home')}/bin/jpackage${isWindows ? '.exe' : ''}"
 def runtimeModules = 'java.desktop,jdk.unsupported,java.logging,java.naming,java.management,java.net.http,jdk.crypto.ec'
 def appImageRoot = layout.buildDirectory.dir('app-image')
@@ -301,105 +301,32 @@ tasks.register('trainAot', Exec) {
     }
 }
 
-// jpackage has no option for the WiX bitmaps, nor for installing a build over another build of the same version, so
-// the JDK's own main.wxs is adjusted. Reading it from the running JDK keeps the rest of the file in step with the
-// jpackage that uses it.
-def installerArt = layout.projectDirectory.dir('src/installer/windows')
-def installerResources = layout.buildDirectory.dir('installer-resources')
+if (isWindows) {
+    ext.numericVersion = numericVersion
+    apply from: 'gradle/windows-setup.gradle'
+} else {
+    tasks.register('createInstaller', Exec) {
+        group = 'distribution'
+        description = 'Builds a standalone installer using jpackage'
+        dependsOn installDist
 
-tasks.register('prepareInstallerResources') {
-    group = 'distribution'
-    description = 'Writes the WiX source for the artwork, the default folder, closing Spark and reinstalling a version.'
-    onlyIf { isWindows }
-    inputs.files(installerArt.file('banner.bmp'), installerArt.file('dialog.bmp'))
-    inputs.property('jdk', Runtime.version().toString())
-    outputs.dir(installerResources)
+        def macOptions = [
+                '--mac-package-identifier', 'to.sparkapp.app',
+                '--mac-package-name', 'Spark',
+                '--mac-entitlements', 'src/main/resources/mac/entitlements.plist',
+                '--resource-dir', 'src/main/resources/mac'
+        ]
 
-    doLast {
-        def jdkModules = java.nio.file.FileSystems.getFileSystem(URI.create('jrt:/'))
-        def jdkMainWxs = jdkModules.getPath('/modules/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs')
-        def source = java.nio.file.Files.readString(jdkMainWxs)
-        def replaceInSource = { String anchor, String replacement ->
-            if (source.count(anchor) != 1) {
-                throw new GradleException("The JDK's main.wxs no longer contains $anchor once")
-            }
-
-            source = source.replace(anchor, replacement)
-        }
-
-        // jpackage derives the product code from the name and version, so Windows refuses another build of the same
-        // version, and the installer's launcher keeps the error window hidden: it just closes. A new code for each
-        // build, together with an upgrade that includes the same version, replaces the installed build instead.
-        replaceInSource('Id="$(var.JpProductCode)"', 'Id="*"')
-        replaceInSource('IncludeMaximum="$(var.JpUpgradeVersionOnlyDetectUpgrade)"', 'IncludeMaximum="yes"')
-
-        def anchor = '<UIRef Id="JpUI"/>'
-        def art = installerArt.asFile
-        def variables = """<WixVariable Id="WixUIBannerBmp" Value="${new File(art, 'banner.bmp')}"/>
-    <WixVariable Id="WixUIDialogBmp" Value="${new File(art, 'dialog.bmp')}"/>
-    $anchor"""
-        replaceInSource(anchor, variables)
-
-        // Windows cannot replace the files of a running program, so the installer closes Spark first. The vendor
-        // tells it from other programs named Spark. WixQuietExec comes with the extension jpackage always loads.
-        def closeSpark = '&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile ' +
-                '-NonInteractive -Command &quot;Get-Process Spark -ErrorAction SilentlyContinue | ' +
-                'Where-Object Company -eq OldValencia | Stop-Process -Force -PassThru | Wait-Process -Timeout 10&quot;'
-        // Windows keeps programs of one user in AppData\Local\Programs. jpackage's --install-dir cannot name a folder
-        // inside another one there: WiX then stops with ICE64. The condition keeps a folder the user has chosen.
-        def installFolder = '[LocalAppDataFolder]Programs\\Spark\\'
-        def directoryAnchor = '<Directory Id="TARGETDIR" Name="SourceDir"/>'
-        replaceInSource(directoryAnchor, """$directoryAnchor
-    <SetDirectory Id="INSTALLDIR" Value="$installFolder" Sequence="first">NOT INSTALLDIR AND NOT Installed</SetDirectory>
-    <CustomAction Id="SetCloseSpark" Property="WixQuietExecCmdLine" Value="$closeSpark"/>
-    <CustomAction Id="CloseSpark" BinaryKey="WixCA" DllEntry="WixQuietExec" Execute="immediate" Return="ignore"/>""")
-        def removeAnchor = '<RemoveExistingProducts Before="CostInitialize"/>'
-        replaceInSource(removeAnchor, """$removeAnchor
-      <Custom Action="CloseSpark" Before="RemoveExistingProducts"/>
-      <Custom Action="SetCloseSpark" Before="CloseSpark"/>""")
-
-        def target = installerResources.get().file('main.wxs').asFile
-
-        target.parentFile.mkdirs()
-        target.text = source
-    }
-}
-
-tasks.register('createInstaller', Exec) {
-    group = 'distribution'
-    description = 'Builds a standalone installer using jpackage'
-    dependsOn(isWindows ? ['trainAot', 'prepareInstallerResources'] : installDist)
-
-    def windowsOptions = [
-            '--win-dir-chooser',
-            '--win-menu',
-            '--win-shortcut-prompt',
-            '--win-per-user-install',
-            '--win-upgrade-uuid', 'f3c4e5d6-a7b8-9c0d-1e2f-3a4b5c6d7e8f',
-            '--resource-dir', installerResources.get().asFile.path
-    ]
-    def macOptions = [
-            '--mac-package-identifier', 'to.sparkapp.app',
-            '--mac-package-name', 'Spark',
-            '--mac-entitlements', 'src/main/resources/mac/entitlements.plist',
-            '--resource-dir', 'src/main/resources/mac'
-    ]
-
-    if (isWindows) {
-        commandLine jpackageTool, '--type', 'exe', '--dest', 'build/installer',
-                '--app-image', appImageRoot.get().dir('Spark').asFile.path,
-                '--name', 'Spark', '--vendor', 'OldValencia', '--app-version', installerVersion, *windowsOptions
-    } else {
         commandLine jpackageTool, '--type', isMac ? 'dmg' : 'deb', '--dest', 'build/installer',
                 *applicationOptions(), *(isMac ? macOptions : [])
-    }
 
-    doFirst {
-        if (isMac && installerVersion != version) {
-            println "MacOS requires version >= 1. Patching installer version to: $installerVersion"
+        doFirst {
+            if (isMac && installerVersion != version) {
+                println "MacOS requires version >= 1. Patching installer version to: $installerVersion"
+            }
+
+            println "Building installer using: $jpackageTool"
+            file('build/installer').mkdirs()
         }
-
-        println "Building installer using: $jpackageTool"
-        file('build/installer').mkdirs()
     }
 }

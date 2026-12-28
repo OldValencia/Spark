@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands for the MSI of Spark 0.4.3 and older in setup_trial.py. It has the preview's upgrade code (spark.iss). -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="SparkSetupPreview" Language="1033" Version="0.4.3" Manufacturer="Preview"
+           UpgradeCode="{0B6E1F52-8D0C-4A57-9C5E-6D0E2B7A9F31}">
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perUser" Platform="x64"/>
+    <MediaTemplate EmbedCab="yes"/>
+    <CustomAction Id="KeepLocation" Property="ARPINSTALLLOCATION" Value="[INSTALLDIR]"/>
+    <InstallExecuteSequence>
+      <Custom Action="KeepLocation" After="CostFinalize">Not Installed</Custom>
+    </InstallExecuteSequence>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="Programs" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="SparkSetupPreview">
+            <Component Id="Program" Guid="{6B1C3E77-9B0A-4B55-8B53-3F1B7E0C1D11}" Win64="yes">
+              <File Id="Spark.exe" Source="$(var.Payload)\Spark.exe" KeyPath="yes"/>
+            </Component>
+            <Directory Id="App" Name="app">
+              <Component Id="Library" Guid="{6B1C3E77-9B0A-4B55-8B53-3F1B7E0C1D12}" Win64="yes">
+                <File Id="OldLibrary" Name="Spark-0.4.3.jar" Source="$(var.Payload)\app\Spark-new.jar" KeyPath="yes"/>
+              </Component>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Level="1">
+      <ComponentRef Id="Program"/>
+      <ComponentRef Id="Library"/>
+    </Feature>
+  </Product>
+</Wix>

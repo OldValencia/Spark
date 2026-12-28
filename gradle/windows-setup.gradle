@@ -1,0 +1,154 @@
+// The Windows installer: the application image packed by Inno Setup and signed for Spark's own updates.
+// The setup's script and window are in src/installer/windows. Applied by build.gradle on Windows.
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
+
+def scripts = layout.projectDirectory.dir('src/installer/windows')
+def image = layout.buildDirectory.dir('app-image/Spark')
+def tools = layout.buildDirectory.dir('installer-tools')
+def isPreview = project.findProperty('spark.setup.preview') == 'true'
+def output = layout.buildDirectory.dir(isPreview ? 'installer-preview' : 'installer')
+def numericVersion = project.ext.numericVersion
+
+def download = { String address, File target ->
+    target.parentFile.mkdirs()
+    target.bytes = URI.create(address).toURL().bytes
+}
+
+def checksum = { File file ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    file.eachByte(64 * 1024) { buffer, length -> digest.update(buffer, 0, length) }
+    HexFormat.of().formatHex(digest.digest())
+}
+
+def innoVersion = '7.1.1'
+def innoAddress = 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe'
+def innoChecksum = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+def innoFolder = tools.map { it.dir("inno-setup-$innoVersion") }
+
+tasks.register('innoSetup') {
+    description = 'Fetches the Inno Setup compiler into the build folder.'
+    inputs.property('checksum', innoChecksum)
+    outputs.dir(innoFolder)
+
+    doLast {
+        def folder = innoFolder.get().asFile
+        def setup = new File(folder.parentFile, 'innosetup.exe')
+        download(innoAddress, setup)
+
+        if (checksum(setup) != innoChecksum) {
+            throw new GradleException("$innoAddress is not the expected file")
+        }
+
+        // Portable: it writes nothing into the list of installed programs.
+        def code = new ProcessBuilder(setup.path, '/PORTABLE=1', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
+                '/CURRENTUSER', "/DIR=${folder.path}").start().waitFor()
+
+        if (code != 0 || !new File(folder, 'ISCC.exe').isFile()) {
+            throw new GradleException("Inno Setup did not unpack: $code")
+        }
+    }
+}
+
+// Microsoft's permanent address of the small setup that downloads WebView2 where it is missing.
+def webViewAddress = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+def webViewSetup = tools.map { it.file('webview2-setup.exe') }
+
+tasks.register('webViewSetup') {
+    description = "Fetches Microsoft's WebView2 setup and checks who signed it."
+    outputs.file(webViewSetup)
+
+    doLast {
+        def setup = webViewSetup.get().asFile
+        download(webViewAddress, setup)
+
+        def question = new ProcessBuilder('powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
+                '$s = Get-AuthenticodeSignature -LiteralPath $env:SPARK_FILE; $s.Status; $s.SignerCertificate.Subject')
+        question.environment().put('SPARK_FILE', setup.path)
+        // The modules of PowerShell 7, inherited from it, hide the command from Windows' own PowerShell.
+        question.environment().remove('PSModulePath')
+        def answer = question.redirectErrorStream(true).start().inputStream.text.trim()
+
+        if (!answer.startsWith('Valid') || !answer.contains('O=Microsoft Corporation,')) {
+            setup.delete()
+            throw new GradleException("$webViewAddress is not signed by Microsoft: $answer")
+        }
+    }
+}
+
+// Spark installs an update only when its last lines are signed with this key; InstallerSignature.java reads them.
+def privateKey = new File(System.getProperty('user.home'), '.spark/release-key')
+def publicKey = layout.projectDirectory.file('src/main/resources/release-key.pub').asFile
+
+def sign = { File installer ->
+    def statement = "version ${version}\nsize ${installer.length()}\nsha256 ${checksum(installer)}\n".toString()
+    def keys = KeyFactory.getInstance('Ed25519')
+    def signer = Signature.getInstance('Ed25519')
+    signer.initSign(keys.generatePrivate(new PKCS8EncodedKeySpec(Base64.decoder.decode(privateKey.text.trim()))))
+    signer.update(statement.bytes)
+    def signature = signer.sign()
+
+    def verifier = Signature.getInstance('Ed25519')
+    verifier.initVerify(keys.generatePublic(new X509EncodedKeySpec(Base64.decoder.decode(publicKey.text.trim()))))
+    verifier.update(statement.bytes)
+
+    if (!verifier.verify(signature)) {
+        throw new GradleException("$privateKey does not belong to $publicKey: no Spark would take this installer")
+    }
+
+    // Windows and Inno Setup do not look at what follows the end of the program.
+    installer.append("\nSPARK-SIGNATURE\n${statement}signature ${Base64.encoder.encodeToString(signature)}\n".toString().bytes)
+}
+
+// -Pspark.setup.preview=true makes a setup that is another program to Windows, for trials beside an installed Spark.
+tasks.register('createInstaller', Exec) {
+    group = 'distribution'
+    description = 'Builds the Windows installer with Inno Setup and signs it when the release key is on this computer.'
+    dependsOn 'trainAot', 'innoSetup', 'webViewSetup'
+
+    // Only a signed installer gets the plain name, so that another one is not put into a release by mistake.
+    def isSigned = !isPreview && privateKey.isFile()
+    def installerName = "Spark-${numericVersion}" + (isSigned || isPreview ? '' : '-unsigned')
+
+    doFirst {
+        def payload = image.get().asFile
+        def size = 0L
+        payload.eachFileRecurse { size += it.isFile() ? it.length() : 0 }
+
+        commandLine([new File(innoFolder.get().asFile, 'ISCC.exe').path, '/Qp',
+                     "/DAppVersion=${version}", "/DNumericVersion=${numericVersion}",
+                     "/DPayload=${payload.path}", "/DPayloadSize=${size.intdiv(1_000_000)}",
+                     "/DWebViewSetup=${webViewSetup.get().asFile.path}",
+                     *(isPreview ? ['/DPreview'] : []),
+                     "/O${output.get().asFile.path}", "/F${installerName}",
+                     scripts.file('spark.iss').asFile.path])
+    }
+
+    doLast {
+        if (isSigned) {
+            sign(output.get().file("${installerName}.exe").asFile)
+        }
+    }
+}
+
+tasks.register('newReleaseKey') {
+    group = 'distribution'
+    description = 'Makes the key that signs the installers. Once in the life of Spark.'
+
+    doLast {
+        if (privateKey.exists() || publicKey.exists()) {
+            throw new GradleException("There is a release key already ($privateKey, $publicKey). With a new one, " +
+                    'installed Sparks would refuse every update.')
+        }
+
+        def pair = KeyPairGenerator.getInstance('Ed25519').generateKeyPair()
+        privateKey.parentFile.mkdirs()
+        privateKey.text = Base64.encoder.encodeToString(pair.private.encoded) + '\n'
+        publicKey.text = Base64.encoder.encodeToString(pair.public.encoded) + '\n'
+        println "The private key is $privateKey. Keep a copy of it off this computer, and show it to nobody."
+    }
+}
