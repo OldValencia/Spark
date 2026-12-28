@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,6 +43,21 @@ class SettingsFolderMigrationTest {
         assertFalse(Files.exists(current.resolve("lock.port")));
         assertFalse(Files.exists(current.resolve("migration.lock")));
         assertTrue(Files.exists(previous.resolve("app-config.json")));
+    }
+
+    @Test
+    void copiedExtensionsAreInstalledFromTheNewFolderWithTheirEnabledState() throws Exception {
+        var index = "extensions/.spark-index.json";
+        var original = """
+                {"one":{"id":"old-id","fingerprint":"meta:1","enabled":false,"removed":false}}""";
+        write(previous.resolve(index), original);
+
+        assertEquals(current, migrate());
+
+        var state = new ObjectMapper().readTree(current.resolve(index).toFile()).path("one");
+        assertTrue(state.path("id").isNull());
+        assertFalse(state.path("enabled").asBoolean(true));
+        assertEquals(original, Files.readString(previous.resolve(index)));
     }
 
     @Test

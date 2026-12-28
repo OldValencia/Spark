@@ -11,10 +11,11 @@ import java.util.Set;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import to.sparkapp.app.extensions.ExtensionRelocation;
 
 /**
  * Copies the settings of Spark 0.4.1 and older from Documents on the first start that uses the new folder.
- * The old folder stays: WebView2 keeps loading installed extensions from it, and it serves as a backup.
+ * The old folder stays as a backup; nothing uses it afterwards.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -76,6 +77,7 @@ final class SettingsFolderMigration {
 
         try {
             copyTree(previous.toRealPath(), staging);
+            ExtensionRelocation.forgetBrowserIds(staging.resolve("extensions"));
             Files.move(staging, current);
         } catch (IOException | RuntimeException error) {
             discard(staging, error);

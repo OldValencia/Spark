@@ -153,6 +153,42 @@ class ExtensionManagementTest {
         }
     }
 
+    @Test
+    void anExtensionCopiedToAnotherFolderIsLoadedFromThere() throws Exception {
+        JavaFxTestRuntime.start();
+        var manifest = """
+                {"manifest_version":3,"name":"Relocation fixture","version":"1.0"}
+                """;
+        var previous = Files.createTempDirectory("relocation-previous-");
+        Files.writeString(previous.resolve("manifest.json"), manifest);
+        var store = new ExtensionStore();
+        var copy = Files.createTempDirectory(store.root(), "relocation-test-");
+        Files.writeString(copy.resolve("manifest.json"), manifest);
+        var browser = new WebviewManager(new AppPreferences());
+        var manager = new ExtensionManager();
+        browser.init("about:blank", 0, 0, 0, 600, 400);
+        try {
+            var original = browser.getExtensions().install(previous).get(25, TimeUnit.SECONDS);
+            browser.getExtensions().setEnabled(original.id(), false).get(25, TimeUnit.SECONDS);
+            store.put(copy, new ExtensionStore.Saved(original.id(), ExtensionFingerprint.of(copy), false));
+            ExtensionRelocation.forgetBrowserIds(store.root());
+
+            var entries = manager.refresh(browser).get(25, TimeUnit.SECONDS);
+            var entry = entries.stream().filter(item -> item.manifest().directory().equals(copy)).findFirst().orElseThrow();
+            assertTrue(entry.installed(), entry.error());
+            assertNotEquals(original.id(), entry.id(), "The browser must load the copy");
+            assertFalse(entry.enabled(), "A disabled extension must stay disabled");
+            var installed = browser.getExtensions().list().get(25, TimeUnit.SECONDS);
+            assertTrue(installed.stream().noneMatch(item -> item.id().equals(original.id())),
+                    "The extension must not stay loaded from the old folder");
+            manager.remove(browser, entry).get(25, TimeUnit.SECONDS);
+        } finally {
+            var stopped = new CompletableFuture<Void>();
+            browser.shutdown(() -> stopped.complete(null));
+            stopped.get(10, TimeUnit.SECONDS);
+        }
+    }
+
     private static ExtensionEntry findUpdateFixture(List<ExtensionEntry> entries) {
         var entry = entries.stream().filter(item -> item.manifest().name().equals("Update fixture")).findFirst().orElseThrow();
         assertTrue(entry.installed(), entry.error());

@@ -20,7 +20,7 @@ import to.sparkapp.app.config.AppPaths;
 
 /** Persists which managed folder maps to which browser extension and its saved state. */
 public final class ExtensionStore {
-    private static final String INDEX = ".spark-index.json";
+    static final String INDEX = ".spark-index.json";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final Path root;
