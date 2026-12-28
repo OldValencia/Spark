@@ -28,6 +28,7 @@ public class LogSetup {
         reloadLogbackConfig();
         deleteLogsOfOlderVersions(logsDir);
         log.info("Spark {} started; logs are in {}", SystemUtils.VERSION, AppPaths.displayDir());
+        AppPaths.logMigration();
     }
 
     private static void reloadLogbackConfig() {

@@ -1,6 +1,7 @@
 package to.sparkapp.app.config;
 
 import java.io.File;
+import java.nio.file.Path;
 
 import to.sparkapp.app.utils.SystemUtils;
 
@@ -9,6 +10,8 @@ public class AppPaths {
     public static final String DIR;
     public static final File DATA_DIR;
 
+    private static final SettingsFolderMigration MIGRATION = migrationFromDocuments();
+
     static {
         boolean isDev = "Dev-Build".equals(SystemUtils.VERSION) || SystemUtils.VERSION == null;
 
@@ -16,6 +19,8 @@ public class AppPaths {
 
         if (override != null && !override.isBlank()) {
             DIR = new File(override).getAbsolutePath();
+        } else if (SystemUtils.isWindows()) {
+            DIR = MIGRATION.run().toString();
         } else if (SystemUtils.isMac() && !isDev) {
             DIR = System.getProperty("user.home") + "/Library/Application Support/OldValencia/Spark";
         } else {
@@ -24,6 +29,18 @@ public class AppPaths {
 
         DATA_DIR = new File(DIR);
         DATA_DIR.mkdirs();
+    }
+
+    private static SettingsFolderMigration migrationFromDocuments() {
+        var home = Path.of(System.getProperty("user.home"));
+
+        return new SettingsFolderMigration(home.resolve("Documents/OldValencia/Spark"),
+                home.resolve("AppData/Local/OldValencia/Spark"));
+    }
+
+    /** Call it once the log file is open. */
+    public static void logMigration() {
+        MIGRATION.logOutcome();
     }
 
     /**

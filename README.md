@@ -226,7 +226,7 @@ Each loaded website uses memory. **Settings → Browser → Reduce background me
 Settings on Windows live here:
 
 ```text
-%USERPROFILE%\Documents\OldValencia\Spark\
+%USERPROFILE%\AppData\Local\OldValencia\Spark\
 ├── app-config.json     Preferences and remembered pages
 ├── providers.json      Your site collection
 ├── *.json.bak          Previous readable configuration files
@@ -234,6 +234,8 @@ Settings on Windows live here:
 ├── extensions\         Imported extensions (one folder each)
 └── logs\               Application logs, 50 MB at most
 ```
+
+Spark 0.4.1 and older kept them in `%USERPROFILE%\Documents\OldValencia\Spark`. The first start of a newer version copies them to the new folder and leaves the old one as it was.
 
 **Settings → Backup → Export…** saves your sites, their icons and preferences to a ZIP file, and **Import…** brings them back on this or another PC; see [moving Spark to another PC](docs/troubleshooting.md#moving-spark-to-another-pc).
 
