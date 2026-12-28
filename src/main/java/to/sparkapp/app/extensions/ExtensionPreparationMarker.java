@@ -58,6 +58,13 @@ final class ExtensionPreparationMarker {
         save(state);
     }
 
+    /** Records the hash again if Spark had changed this file before. */
+    void refreshHash(String relative) throws IOException {
+        if (exists() && files(read()).has(relative)) {
+            recordHash(relative);
+        }
+    }
+
     void delete() throws IOException {
         Files.deleteIfExists(file);
     }

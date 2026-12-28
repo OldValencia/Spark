@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import to.sparkapp.app.browser.WebviewManager;
 
 /**
- * Updates extensions in place. The folder path stays the same, so the browser keeps the extension's
+ * Updates extensions in place. The folder path and the manifest key stay the same, so the browser keeps the extension's
  * ID and stored data; synchronization then prepares and reloads the new version.
  */
 @Slf4j
@@ -121,6 +121,7 @@ final class ExtensionUpdates {
         }
 
         try {
+            ExtensionIdentity.carryOver(installed, updated);
             ExtensionReplacement.replace(installed, updated);
         } catch (Exception error) {
             ExtensionFiles.deleteTree(updated);

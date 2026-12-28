@@ -77,7 +77,7 @@ final class SettingsFolderMigration {
 
         try {
             copyTree(previous.toRealPath(), staging);
-            ExtensionRelocation.forgetBrowserIds(staging.resolve("extensions"));
+            new ExtensionRelocation(previous.resolve("extensions"), staging.resolve("extensions")).prepare();
             Files.move(staging, current);
         } catch (IOException | RuntimeException error) {
             discard(staging, error);
