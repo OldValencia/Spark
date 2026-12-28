@@ -231,11 +231,12 @@ Settings on Windows live here:
 ├── providers.json      Your site collection
 ├── *.json.bak          Previous readable configuration files
 ├── icons\              Site icons
+├── browser\            Browser profile: sign-ins, site data and cache
 ├── extensions\         Imported extensions (one folder each)
 └── logs\               Application logs, 50 MB at most
 ```
 
-Spark 0.4.1 and older kept them in `%USERPROFILE%\Documents\OldValencia\Spark`. The first start of a newer version copies them to the new folder and leaves the old one as it was.
+Spark 0.4.1 and older kept them in `%USERPROFILE%\Documents\OldValencia\Spark`. The first start of a newer version copies them to the new folder and leaves the old one as it was. The browser profile of Spark 0.4.2 and older was in `%APPDATA%\Spark.exe`; it is moved with your sign-ins.
 
 **Settings → Backup → Export…** saves your sites, their icons and preferences to a ZIP file, and **Import…** brings them back on this or another PC; see [moving Spark to another PC](docs/troubleshooting.md#moving-spark-to-another-pc).
 

@@ -47,16 +47,25 @@ class Webview implements Closeable {
      * @param debug Enables browser developer tools/inspector if true.
      */
     Webview(boolean debug) {
-        this(debug, WebviewNative.instance());
+        this(WebviewNative.instance(), BrowserProfileFolder.use(() -> create(WebviewNative.instance(), debug)));
     }
 
+    /** For tests: a substitute library has no profile, so the user's folders are left alone. */
     Webview(boolean debug, WebviewNative api) {
+        this(api, create(api, debug));
+    }
+
+    private Webview(WebviewNative api, Pointer nativePointer) {
         this.api = api;
-        this.nativePointer = api.webview_create(debug ? 1 : 0, null);
+        this.nativePointer = nativePointer;
 
         if (nativePointer == null) {
             throw new IllegalStateException("Could not create browser");
         }
+    }
+
+    private static Pointer create(WebviewNative api, boolean debug) {
+        return api.webview_create(debug ? 1 : 0, null);
     }
 
     /**

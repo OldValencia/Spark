@@ -7,11 +7,10 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Tag;
@@ -64,41 +63,10 @@ class BrowserCacheTest {
     }
 
     private void visit(String url, String name) throws Exception {
-        var log = directory.resolve(name + ".log");
-        var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java.exe").toString(),
-                "-Dspark.nativeTests=true", "-cp", System.getProperty("spark.testRuntimeClasspath"),
-                BrowserCacheProbe.class.getName(), url);
-        command.environment().put("WEBVIEW2_USER_DATA_FOLDER", profile.toString());
-        command.redirectErrorStream(true).redirectOutput(log.toFile());
-        var process = command.start();
-        var descendants = new HashSet<ProcessHandle>();
+        var output = new BrowserProbeProcess(BrowserCacheProbe.class, directory.resolve(name + ".log"))
+                .run(Map.of("WEBVIEW2_USER_DATA_FOLDER", profile.toString()), List.of(), url);
 
-        try {
-            var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(25);
-
-            while (process.isAlive() && System.nanoTime() < deadline) {
-                process.descendants().forEach(descendants::add);
-                process.waitFor(25, TimeUnit.MILLISECONDS);
-            }
-
-            assertTrue(process.waitFor(25, TimeUnit.SECONDS), "The cache probe must exit");
-            assertTrue(!descendants.isEmpty(), "The probe must observe its browser processes");
-            var output = Files.readString(log);
-            assertEquals(0, process.exitValue(), output);
-            assertTrue(output.contains("CACHE_VISIT_COMPLETE"), output);
-
-            for (var child : descendants) {
-                if (child.isAlive()) {
-                    child.onExit().get(10, TimeUnit.SECONDS);
-                }
-            }
-
-            assertTrue(descendants.stream().noneMatch(ProcessHandle::isAlive), "No browser process may bridge visits");
-        } finally {
-            if (process.isAlive()) {
-                process.destroyForcibly();
-            }
-        }
+        assertTrue(output.contains("CACHE_VISIT_COMPLETE"), output);
     }
 
     private final Path profile = Path.of(System.getenv("WEBVIEW2_USER_DATA_FOLDER"))
