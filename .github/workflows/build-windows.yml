@@ -38,5 +38,5 @@ jobs:
       - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Spark-Windows-Installer
+          name: Spark-Windows-Installer-unsigned
           path: build/installer/*.exe

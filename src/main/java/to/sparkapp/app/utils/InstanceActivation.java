@@ -10,26 +10,35 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.Executor;
 
-import javafx.application.Platform;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+/** Lets a second Spark process bring the running one to the front, or ask it to quit. */
 @Slf4j
-@RequiredArgsConstructor
 final class InstanceActivation implements AutoCloseable {
     private static final String HANDSHAKE = "SPARK-INSTANCE";
+    private static final String QUIT = "QUIT";
     private static final int HANDSHAKE_TIMEOUT_MS = 700;
+
     private final File portFile;
-    private final AtomicReference<Runnable> onActivate = new AtomicReference<>();
-    private final AtomicBoolean activationPending = new AtomicBoolean();
+    private final InstanceRequest activation;
+    private final InstanceRequest quitting;
     private ServerSocket serverSocket;
 
+    /** @param executor runs the callbacks */
+    InstanceActivation(File portFile, Executor executor) {
+        this.portFile = portFile;
+        this.activation = new InstanceRequest(executor);
+        this.quitting = new InstanceRequest(executor);
+    }
+
     void setOnActivate(Runnable callback) {
-        onActivate.set(callback);
-        deliverActivation();
+        activation.setHandler(callback);
+    }
+
+    void setOnQuit(Runnable callback) {
+        quitting.setHandler(callback);
     }
 
     void start() throws IOException {
@@ -50,11 +59,13 @@ final class InstanceActivation implements AutoCloseable {
         var thread = new Thread(() -> {
             while (!listeningSocket.isClosed()) {
                 try (var client = listeningSocket.accept()) {
-                    client.getOutputStream().write((HANDSHAKE + "\n").getBytes(StandardCharsets.UTF_8));
-                    client.getOutputStream().flush();
+                    writeLine(client, HANDSHAKE);
 
-                    activationPending.set(true);
-                    deliverActivation();
+                    if (QUIT.equals(readRequest(client))) {
+                        quitting.arrived();
+                    } else {
+                        activation.arrived();
+                    }
                 } catch (IOException ignored) {
                 }
             }
@@ -63,34 +74,55 @@ final class InstanceActivation implements AutoCloseable {
         thread.start();
     }
 
-    private void deliverActivation() {
-        var callback = onActivate.get();
+    /** A process that only wants Spark in front says nothing and hangs up, as those before 0.4.4 always do. */
+    private static String readRequest(Socket client) {
+        try {
+            client.setSoTimeout(HANDSHAKE_TIMEOUT_MS);
 
-        if (callback != null && activationPending.getAndSet(false)) {
-            Platform.runLater(callback);
+            return readLine(client);
+        } catch (IOException silent) {
+            return null;
         }
     }
 
     boolean signalExistingInstance(int port) {
+        return send(port, null);
+    }
+
+    boolean askToQuit(int port) {
+        return send(port, QUIT);
+    }
+
+    private static boolean send(int port, String request) {
         try (var socket = new Socket()) {
             socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), HANDSHAKE_TIMEOUT_MS);
             socket.setSoTimeout(HANDSHAKE_TIMEOUT_MS);
 
-            var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-            var greeting = reader.readLine();
-
-            if (!HANDSHAKE.equals(greeting)) {
-                log.warn("Port {} is taken by another application, starting anyway", port);
+            if (!HANDSHAKE.equals(readLine(socket))) {
+                log.warn("Port {} is taken by another application", port);
 
                 return false;
             }
 
-            log.info("Another instance is running — signalled it to come to front");
+            if (request != null) {
+                writeLine(socket, request);
+            }
+
+            log.info("Another instance is running — asked it to {}", request == null ? "come to front" : request);
 
             return true;
         } catch (IOException e) {
             return false;
         }
+    }
+
+    private static String readLine(Socket socket) throws IOException {
+        return new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)).readLine();
+    }
+
+    private static void writeLine(Socket socket, String line) throws IOException {
+        socket.getOutputStream().write((line + "\n").getBytes(StandardCharsets.UTF_8));
+        socket.getOutputStream().flush();
     }
 
     int readPort() {

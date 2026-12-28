@@ -7,20 +7,16 @@ import java.net.http.HttpClient;
 import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.DigestOutputStream;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.HexFormat;
 import java.util.concurrent.CancellationException;
 import java.util.function.DoubleConsumer;
-import java.util.zip.ZipFile;
 
 import lombok.RequiredArgsConstructor;
 
-/** Downloads a release's Windows installer and checks it against the checksum GitHub publishes. */
+/** Downloads a release's Windows installer and checks that Spark's author has signed it. */
 @RequiredArgsConstructor
 public final class InstallerDownload {
     private static final String INSTALLER = "Spark-Setup.exe";
@@ -43,40 +39,52 @@ public final class InstallerDownload {
      * @param progress receives the downloaded part, from 0 to 1
      * @return the installer, ready to run
      */
-    public Path fetch(Release.Installer installer, DoubleConsumer progress) throws IOException, InterruptedException {
-        var request = HttpRequest.newBuilder(URI.create(installer.address())).timeout(Duration.ofSeconds(30)).build();
-
+    public Path fetch(Release release, DoubleConsumer progress) throws IOException, InterruptedException {
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
                 .followRedirects(Redirect.NORMAL).build()) {
-            var response = client.send(request, BodyHandlers.ofInputStream());
-
-            try (var body = response.body()) {
-                if (response.statusCode() != 200) {
-                    throw new IOException("The download answered with status " + response.statusCode());
-                }
-
-                return save(installer, body, progress);
+            try (var body = open(client, release.installer().address())) {
+                return save(release, body, releaseKey(), progress);
             }
         }
     }
 
-    Path save(Release.Installer installer, InputStream body, DoubleConsumer progress) throws IOException {
+    private static InputStream open(HttpClient client, String address) throws IOException, InterruptedException {
+        var request = HttpRequest.newBuilder(URI.create(address)).timeout(Duration.ofSeconds(30)).build();
+        var response = client.send(request, BodyHandlers.ofInputStream());
+
+        if (response.statusCode() != 200) {
+            response.body().close();
+
+            throw new IOException("The download answered with status " + response.statusCode());
+        }
+
+        return response.body();
+    }
+
+    /** The public half of the key the installers are signed with. */
+    private static String releaseKey() throws IOException {
+        try (var key = InstallerDownload.class.getResourceAsStream("/release-key.pub")) {
+            if (key == null) {
+                throw new IOException("This Spark was built without the key that checks updates");
+            }
+
+            return new String(key.readAllBytes(), StandardCharsets.US_ASCII).strip();
+        }
+    }
+
+    Path save(Release release, InputStream body, String publicKey, DoubleConsumer progress) throws IOException {
         deleteLeftovers();
         Files.createDirectories(directory);
 
         var target = directory.resolve(INSTALLER);
-        var downloaded = installer.isArchive() ? directory.resolve("download.zip") : target;
 
         try {
-            var checksum = copy(body, downloaded, installer.size(), progress);
+            copy(body, target, release.installer().size(), progress);
 
-            if (!checksum.equalsIgnoreCase(installer.sha256())) {
-                throw new IOException("The downloaded installer does not match its published checksum");
-            }
+            var signature = InstallerSignature.verify(target, publicKey);
 
-            if (installer.isArchive()) {
-                unpack(downloaded, target);
-                Files.delete(downloaded);
+            if (!signature.isFor(release)) {
+                throw new IOException("Release " + release.tag() + " holds the installer of " + signature.version());
             }
 
             return target;
@@ -88,50 +96,31 @@ public final class InstallerDownload {
 
     /** Removes the files of an earlier update. */
     public void deleteLeftovers() throws IOException {
+        // Versions before 0.4.4 also downloaded archives.
         Files.deleteIfExists(directory.resolve("download.zip"));
         Files.deleteIfExists(directory.resolve(INSTALLER));
         Files.deleteIfExists(directory);
     }
 
-    private String copy(InputStream body, Path target, long size, DoubleConsumer progress) throws IOException {
-        var digest = sha256();
+    private void copy(InputStream body, Path target, long size, DoubleConsumer progress) throws IOException {
         var buffer = new byte[64 * 1024];
         var copied = 0L;
 
-        try (var file = new DigestOutputStream(Files.newOutputStream(target), digest)) {
+        try (var file = Files.newOutputStream(target)) {
             for (var read = body.read(buffer); read >= 0; read = body.read(buffer)) {
                 if (cancelled) {
                     throw new CancellationException("The download was cancelled");
                 }
 
-                file.write(buffer, 0, read);
                 copied += read;
-                progress.accept(size > 0 ? Math.min(1, (double) copied / size) : 0);
+
+                if (copied > size) {
+                    throw new IOException("The download is larger than the published installer");
+                }
+
+                file.write(buffer, 0, read);
+                progress.accept((double) copied / size);
             }
-        }
-
-        return HexFormat.of().formatHex(digest.digest());
-    }
-
-    private static void unpack(Path archive, Path target) throws IOException {
-        try (var zip = new ZipFile(archive.toFile())) {
-            var installers = zip.stream().filter(entry -> entry.getName().toLowerCase().endsWith(".exe")).toList();
-
-            if (installers.size() != 1) {
-                throw new IOException("The archive must hold one installer, but has " + installers.size());
-            }
-
-            try (var installer = zip.getInputStream(installers.getFirst())) {
-                Files.copy(installer, target);
-            }
-        }
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException missing) {
-            throw new IllegalStateException(missing);
         }
     }
 }

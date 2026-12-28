@@ -20,17 +20,27 @@ import org.slf4j.LoggerFactory;
 import java.net.CookieHandler;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
+import java.util.Arrays;
 
 @Slf4j
 public class SparkApplication extends Application {
     /** The first site starts loading about half a second after the window appears on a fresh profile. */
     private static final Duration AOT_TRAINING_TIME_AFTER_WINDOW = Duration.seconds(1);
 
+    /** Makes the running Spark quit instead of starting one. The installer closes Spark with it. */
+    private static final String QUIT_ARGUMENT = "--quit";
+
     private static Logger initLog;
 
     public static void main(String[] args) {
         LogSetup.init();
         initLog = LoggerFactory.getLogger(SparkApplication.class);
+
+        if (Arrays.asList(args).contains(QUIT_ARGUMENT)) {
+            initLog.info("Asked the running Spark to quit: {}", SingleInstanceLock.askRunningToQuit());
+            System.exit(0);
+            return;
+        }
 
         if (!SingleInstanceLock.tryAcquire()) {
             initLog.info("Another instance is already running — exiting");
@@ -67,6 +77,7 @@ public class SparkApplication extends Application {
             mainWindow = new MainWindow(aiConfiguration, appPreferences);
 
             SingleInstanceLock.setOnActivate(mainWindow::showMainWindow);
+            SingleInstanceLock.setOnQuit(mainWindow::quit);
 
             mainWindow.showWindow();
             initLog.info("Main window displayed.");

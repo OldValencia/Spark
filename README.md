@@ -173,7 +173,7 @@ Extensions are experimental and need Windows x64. They are installed unpacked in
 
 On first launch, Sparky gives a three-step tour of the bar. You can skip it, and replay it later from **Settings → Help → Show tutorial**. Something not working as expected? Check [troubleshooting and tips](docs/troubleshooting.md).
 
-**Windows x64** is the supported and tested target. Spark needs the [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/); install it if it's missing. The websites use your own accounts and subscriptions.
+**Windows x64** is the supported and tested target. Spark needs the [Evergreen WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/); the installer adds it if it's missing. The websites use your own accounts and subscriptions.
 
 <details>
 <summary><strong>Shortcuts and the top-edge pill</strong></summary>
@@ -260,7 +260,8 @@ cd spark
 .\gradlew.bat test              # Unit and regression tests
 .\gradlew.bat installDist       # Build an application distribution
 .\gradlew.bat nativeTest        # Windows UI and real WebView2 tests
-.\gradlew.bat createInstaller   # Windows installer with a trained AOT cache; requires WiX on PATH
+.\gradlew.bat createInstaller   # Windows installer with a trained AOT cache
+py tools/installer.py install   # Build the installer and install Spark with it
 .\gradlew.bat readmeCapture     # README video and screenshots; moves the real mouse
 ```
 

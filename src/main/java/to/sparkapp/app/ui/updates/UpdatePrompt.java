@@ -1,5 +1,6 @@
 package to.sparkapp.app.ui.updates;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CancellationException;
@@ -24,6 +25,9 @@ import to.sparkapp.app.utils.UrlUtils;
 @Slf4j
 @RequiredArgsConstructor
 public final class UpdatePrompt {
+    /** Tells the installer that the user has agreed already: it asks nothing and starts Spark at the end. */
+    private static final String UPDATE_ARGUMENT = "/UPDATE=1";
+
     private final Window owner;
     private final AppPreferences preferences;
     private final Runnable quit;
@@ -31,8 +35,9 @@ public final class UpdatePrompt {
     /** Looks for a new release in the background; without one, or without a connection, nothing is shown. */
     public void check() {
         Thread.ofVirtual().name("update-check").start(() -> {
+            deleteLeftovers();
+
             try {
-                new InstallerDownload().deleteLeftovers();
                 new Releases().newerThanInstalled()
                         .filter(release -> !release.tag().equals(preferences.getSkippedUpdate()))
                         .ifPresent(release -> Platform.runLater(() -> offerOnceVisible(release)));
@@ -40,6 +45,15 @@ public final class UpdatePrompt {
                 log.warn("Update check failed: {}", failure.toString());
             }
         });
+    }
+
+    /** The installer that has just started this Spark may still be running; its file then waits for the next start. */
+    private static void deleteLeftovers() {
+        try {
+            new InstallerDownload().deleteLeftovers();
+        } catch (IOException inUse) {
+            log.info("The installer of the last update stays for now: {}", inUse.toString());
+        }
     }
 
     /** Spark may start hidden; the question then waits for its window. */
@@ -70,8 +84,8 @@ public final class UpdatePrompt {
             dialog.text("You have " + SystemUtils.VERSION + ". The new version is on Spark's download page.")
                     .confirm("Open page", () -> UrlUtils.openLink(release.page()));
         } else {
-            dialog.text("You have " + SystemUtils.VERSION + ". Spark downloads the new version, closes, and opens " +
-                            "its installer.")
+            dialog.text("You have " + SystemUtils.VERSION + ". Spark downloads the new version, closes, " +
+                            "installs it and opens again.")
                     .hint("Finish or copy any unsent text first.")
                     .confirm("Update", () -> download(release));
         }
@@ -88,7 +102,7 @@ public final class UpdatePrompt {
 
         Thread.ofVirtual().name("update-download").start(() -> {
             try {
-                var installer = download.fetch(release.installer(),
+                var installer = download.fetch(release,
                         part -> Platform.runLater(() -> progress.set("%.0f %%".formatted(part * 100))));
                 Platform.runLater(() -> install(installer, dialog));
             } catch (CancellationException cancelled) {
@@ -107,7 +121,7 @@ public final class UpdatePrompt {
         }
 
         dialog.close();
-        AfterExit.start(List.of(installer.toString()));
+        AfterExit.start(List.of(installer.toString(), UPDATE_ARGUMENT));
         quit.run();
     }
 
