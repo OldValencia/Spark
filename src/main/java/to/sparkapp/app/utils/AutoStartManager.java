@@ -1,7 +1,5 @@
 package to.sparkapp.app.utils;
 
-import com.sun.jna.platform.win32.Advapi32Util;
-import com.sun.jna.platform.win32.WinReg;
 import to.sparkapp.app.config.AppPaths;
 import lombok.extern.slf4j.Slf4j;
 
@@ -10,8 +8,8 @@ import java.io.FileWriter;
 
 @Slf4j
 public class AutoStartManager {
-    private static final String APP_NAME = "Spark";
-    private static final String RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    private static final WindowsRunEntry WINDOWS_ENTRY =
+            new WindowsRunEntry("Software\\Microsoft\\Windows\\CurrentVersion\\Run", "Spark");
 
     public static void setAutoStart(boolean enable) {
         try {
@@ -32,26 +30,46 @@ public class AutoStartManager {
         }
     }
 
-    private static void handleWindows(boolean enable, String path) {
-        if (!enable) {
-            if (Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN_KEY, APP_NAME)) {
-                Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN_KEY, APP_NAME);
-                log.info("Auto start disabled");
-            }
+    /** Points the auto start of Windows at this Spark, as an update may have installed it into another folder. */
+    public static void refreshPath() {
+        if (!SystemUtils.isWindows()) {
             return;
         }
 
-        var executable = path.toLowerCase();
-        if (executable.endsWith("java.exe") || executable.endsWith("javaw.exe")) {
+        try {
+            ProcessHandle.current().info().command()
+                    .filter(path -> !isJavaLauncher(path))
+                    .filter(WINDOWS_ENTRY::moveTo)
+                    .ifPresent(path -> log.info("Auto start now points to {}", path));
+        } catch (Exception e) {
+            log.error("Can't refresh the auto start path", e);
+        }
+    }
+
+    private static void handleWindows(boolean enable, String path) {
+        if (!enable) {
+            if (WINDOWS_ENTRY.remove()) {
+                log.info("Auto start disabled");
+            }
+
+            return;
+        }
+
+        if (isJavaLauncher(path)) {
             // Happens when the app runs from a JDK launcher (IDE / Gradle) instead of the
             // installed launcher: registering it would start a bare JVM at logon.
             log.warn("Auto start skipped, not running from the installed launcher: {}", path);
             return;
         }
 
-        // Quoted so that Windows does not truncate paths containing spaces.
-        Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN_KEY, APP_NAME, "\"" + path + "\"");
+        WINDOWS_ENTRY.write(path);
         log.info("Auto start enabled for {}", path);
+    }
+
+    private static boolean isJavaLauncher(String path) {
+        var executable = path.toLowerCase();
+
+        return executable.endsWith("java.exe") || executable.endsWith("javaw.exe");
     }
 
     private static void handleMac(boolean enable, String path) throws Exception {

@@ -7,6 +7,7 @@ import to.sparkapp.app.config.AiConfiguration;
 import to.sparkapp.app.config.AppPreferences;
 import to.sparkapp.app.config.SettingsImport;
 import to.sparkapp.app.utils.AfterExit;
+import to.sparkapp.app.utils.AutoStartManager;
 import to.sparkapp.app.utils.LogSetup;
 import to.sparkapp.app.utils.SingleInstanceLock;
 import to.sparkapp.app.windows.MainWindow;
@@ -57,6 +58,11 @@ public class SparkApplication extends Application {
             SettingsImport.applyPending();
 
             var appPreferences = new AppPreferences();
+
+            if (appPreferences.isAutoStartEnabled()) {
+                AutoStartManager.refreshPath();
+            }
+
             var aiConfiguration = new AiConfiguration(appPreferences);
             mainWindow = new MainWindow(aiConfiguration, appPreferences);
 

@@ -15,10 +15,8 @@ public class AppPaths {
     static {
         boolean isDev = "Dev-Build".equals(SystemUtils.VERSION) || SystemUtils.VERSION == null;
 
-        var override = System.getProperty("spark.dataDir");
-
-        if (override != null && !override.isBlank()) {
-            DIR = new File(override).getAbsolutePath();
+        if (isCustomDir()) {
+            DIR = new File(System.getProperty("spark.dataDir")).getAbsolutePath();
         } else if (SystemUtils.isWindows()) {
             DIR = MIGRATION.run().toString();
         } else if (SystemUtils.isMac() && !isDev) {
@@ -29,6 +27,11 @@ public class AppPaths {
 
         DATA_DIR = new File(DIR);
         DATA_DIR.mkdirs();
+    }
+
+    /** Whether this run was given a folder of its own, as tests are; it must leave the user's data alone. */
+    public static boolean isCustomDir() {
+        return !System.getProperty("spark.dataDir", "").isBlank();
     }
 
     private static SettingsFolderMigration migrationFromDocuments() {

@@ -4,6 +4,8 @@
 
 - the artwork below replaces the WiX bitmaps;
 - another build of the same version replaces the installed one;
+- the default folder is `%LOCALAPPDATA%\Programs\Spark`, where Windows keeps programs of one user. jpackage's
+  `--install-dir Programs\Spark` does not work: WiX refuses the package with ICE64;
 - Spark is closed before its files are replaced, as Windows cannot replace a running program. This step uses
   `WixQuietExec` from WiX 3; WiX 4 and newer name it differently.
 
