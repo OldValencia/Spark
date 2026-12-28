@@ -6,67 +6,49 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.concurrent.CancellationException;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
+import java.util.function.DoubleConsumer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class InstallerDownloadTest {
-    private static final byte[] INSTALLER = "installer".getBytes();
-
     @TempDir
     Path folder;
 
+    private final SignedInstaller author = new SignedInstaller();
+    private final byte[] installer = author.sign("0.4.4", "installer".getBytes());
+
+    InstallerDownloadTest() throws Exception {
+    }
+
     @Test
-    void anInstallerInsideAnArchiveIsUnpacked() throws Exception {
-        var archive = zip("Spark-0.4.1.exe");
+    void theSignedInstallerIsKept() throws Exception {
         var progress = new ArrayList<Double>();
 
-        var saved = download().save(installer("Spark-Windows-Installer.zip", archive, sha256(archive)),
-                new ByteArrayInputStream(archive), progress::add);
+        var saved = save(download(), "0.4.4", installer, installer.length, progress::add);
 
-        assertArrayEquals(INSTALLER, Files.readAllBytes(saved));
+        assertArrayEquals(installer, Files.readAllBytes(saved));
         assertEquals(1.0, progress.getLast());
-
-        try (var files = Files.list(saved.getParent())) {
-            assertEquals(1, files.count(), "The archive is not kept");
-        }
     }
 
     @Test
-    void aPlainInstallerIsKeptAsItIs() throws Exception {
-        var saved = download().save(installer("Spark-0.4.1.exe", INSTALLER, sha256(INSTALLER)),
-                new ByteArrayInputStream(INSTALLER), part -> {
-                });
-
-        assertArrayEquals(INSTALLER, Files.readAllBytes(saved));
+    void anUnsignedFileIsDeleted() {
+        assertRefused("0.4.4", "installer".getBytes(), 9);
     }
 
     @Test
-    void aFileWithAnotherChecksumIsDeleted() {
-        assertThrows(IOException.class, () -> download().save(installer("Spark-0.4.1.exe", INSTALLER, "00"),
-                new ByteArrayInputStream(INSTALLER), part -> {
-                }));
-        assertNothingLeft();
+    void anOldInstallerInANewReleaseIsDeleted() {
+        assertRefused("9.9.9", installer, installer.length);
     }
 
     @Test
-    void anArchiveWithoutExactlyOneInstallerIsRefused() throws Exception {
-        for (var archive : new byte[][]{zip("readme.txt"), zip("a.exe", "b.exe")}) {
-            assertThrows(IOException.class, () -> download().save(installer("a.zip", archive, sha256(archive)),
-                    new ByteArrayInputStream(archive), part -> {
-                    }));
-            assertNothingLeft();
-        }
+    void aFileLargerThanPublishedIsDeleted() {
+        assertRefused("0.4.4", installer, installer.length - 1);
     }
 
     @Test
@@ -74,11 +56,22 @@ class InstallerDownloadTest {
         var download = download();
         download.cancel();
 
-        assertThrows(CancellationException.class,
-                () -> download.save(installer("Spark-0.4.1.exe", INSTALLER, sha256(INSTALLER)),
-                        new ByteArrayInputStream(INSTALLER), part -> {
-                        }));
+        assertThrows(CancellationException.class, () -> save(download, "0.4.4", installer, installer.length, part -> {
+        }));
         assertNothingLeft();
+    }
+
+    private void assertRefused(String tag, byte[] content, long size) {
+        assertThrows(IOException.class, () -> save(download(), tag, content, size, part -> {
+        }));
+        assertNothingLeft();
+    }
+
+    private Path save(InstallerDownload download, String tag, byte[] content, long size, DoubleConsumer progress)
+            throws IOException {
+        var release = new Release(tag, "", new Release.Installer("", size));
+
+        return download.save(release, new ByteArrayInputStream(content), author.publicKey(), progress);
     }
 
     private InstallerDownload download() {
@@ -87,26 +80,5 @@ class InstallerDownloadTest {
 
     private void assertNothingLeft() {
         assertFalse(Files.exists(folder.resolve("update")));
-    }
-
-    private static Release.Installer installer(String name, byte[] content, String checksum) {
-        return new Release.Installer(name, "https://github.com/x", content.length, checksum);
-    }
-
-    private static String sha256(byte[] content) throws Exception {
-        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
-    }
-
-    private static byte[] zip(String... names) throws IOException {
-        var bytes = new ByteArrayOutputStream();
-
-        try (var zip = new ZipOutputStream(bytes)) {
-            for (var name : names) {
-                zip.putNextEntry(new ZipEntry(name));
-                zip.write(INSTALLER);
-            }
-        }
-
-        return bytes.toByteArray();
     }
 }
