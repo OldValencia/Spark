@@ -37,5 +37,5 @@ reason. Other modifier keys must be up: with `Ctrl + Space` recorded, `Ctrl + Sh
 
 ## Where are the logs?
 
-In `%USERPROFILE%\Documents\OldValencia\Spark\logs`, one or more files a day. All of them together take about 50 MB at
+In `%USERPROFILE%\AppData\Local\OldValencia\Spark\logs`, one or more files a day. All of them together take about 50 MB at
 most; the oldest are removed first.

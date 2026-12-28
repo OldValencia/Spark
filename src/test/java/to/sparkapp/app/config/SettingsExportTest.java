@@ -55,7 +55,7 @@ class SettingsExportTest {
     @Test
     void restoreFolderFitsAnotherUsersPc() {
         if (SystemUtils.isWindows() && System.getProperty("spark.dataDir") == null) {
-            assertEquals("%USERPROFILE%\\Documents\\OldValencia\\Spark", AppPaths.displayDir());
+            assertEquals("%USERPROFILE%\\AppData\\Local\\OldValencia\\Spark", AppPaths.displayDir());
         }
     }
 
